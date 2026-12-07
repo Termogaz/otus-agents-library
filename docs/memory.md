@@ -3,6 +3,16 @@
 Журнал сессий и шагов: что сделано, какие решения приняты, что дальше, на чём споткнулись.
 Новые записи — сверху. Формат записи: **Сделано / Решение / Дальше / Ловушки**.
 
+## 2026-12-07 — ДЗ-6: старт фазы 9 «Production Ready» (ветка `feat/hw6-production`)
+
+**Сделано.** Текст задания сохранён в `docs/homework-6.md`. Фаза 9 «Production Ready: контур качества и деплой» добавлена в ROADMAP через `phase.add`, Goal и требования HW6-1..HW6-6, HW6-README, HW6-GSD (`8c7e941`). Ветка `feat/hw6-production` создана от `origin/main` (`3bf21f4`, после PR #25). Сверка с заданием: CI (`.github/` нет) и защита `main` («Branch not protected») отсутствуют. Внешнего мониторинга тоже нет. Есть агент `reviewer`, `/api/health` с healthcheck в compose, VPS https://otus-ai.silentharbor.ru/, 740 unit-тестов, 110 тестов БД и 90 e2e.
+
+**Решение.** Автор: «исправлять пока ничего не будем». Незакоммиченные правки 5 тестов hook (запуск tsx через node, `junction`) и `.planning/config.json` (`ui_safety_gate: false`, `use_worktrees: false`) перенесены в новую ветку как есть, не закоммичены.
+
+**Дальше.** `/gsd-discuss-phase 9`. Развилки для автора: способ AI-ревью в PR (локальный `reviewer` плюс `gh` или `claude-code-action` с секретом), мониторинг (внешний сервис, Uptime Kuma на VPS или cron-workflow), CD по SSH или ручной деплой, кто включает защиту `main`, пакет покрытия `@vitest/coverage-v8`.
+
+**Ловушки.** На Windows hook `format-and-lint` после каждой правки пишет `spawnSync ...\.bin\prettier ENOENT`: форматирование проверять вручную через `node node_modules/prettier/bin/prettier.cjs --check <файл>`. Workflow GSD ссылаются на пути WSL (`/home/user007/...`): на Windows читать их из `.claude/gsd-core/`, а `gsd-tools.cjs` запускать с префиксом `PATH="/c/nvm4w/nodejs:$PATH"`.
+
 ## 2026-11-22 — ДЗ-5: живая проверка частичного черновика и закрытие фазы 8 (ветка `feat/hw5-phase8-close`)
 
 **Сделано.** PR #23 смержен (`716da08`), автор обновил VPS и проверил частичный черновик на публичном сайте: текст «Лю Цысинь 978-0-7653-7706-7» дал автора и ISBN, пустое название и итог «Черновик готов. Не распознаны: название — заполните вручную» («все ок»). Кадр `docs/screenshots/hw5-ai-live-partial.png` добавлен в README «Модуль 5». До этого в PR #23 вошли кадры живого DeepSeek и полного сценария выдачи (до → выдано → возвращено).
