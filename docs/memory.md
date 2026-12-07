@@ -3,6 +3,16 @@
 Журнал сессий и шагов: что сделано, какие решения приняты, что дальше, на чём споткнулись.
 Новые записи — сверху. Формат записи: **Сделано / Решение / Дальше / Ловушки**.
 
+## 2026-12-07 — ДЗ-6: discuss фазы 9
+
+**Сделано.** `/gsd-discuss-phase 9`: обсуждены 4 зоны, записаны `09-CONTEXT.md` (D-01..D-18) и `09-DISCUSSION-LOG.md` (`1caa5f9`), STATE обновлён (`30321fb`).
+
+**Решение.** AI-ревью: агент `reviewer` в чистом контексте, отчёт в PR через `gh` после «да» автора, Critical и Warning исправляются в том же PR. CI: checks + test:db + e2e на Postgres service, защиту `main` (`enforce_admins`) агент включает через `gh api` после первого зелёного прогона. Деплой: `/api/health` (liveness) и `/api/health/ready` (SELECT 1, 503), UptimeRobot, автодеплой по SSH на push в `main`, свой JSON-лог запросов. Аудит: агент по OWASP Top 10 в `docs/security-audit.md`, `npm audit` high+ исправляется с согласия, порог в CI. `@vitest/coverage-v8` без порога. Агентный e2e: 3 сценария на проде во встроенном браузере, пароль вводит автор.
+
+**Дальше.** `/gsd-plan-phase 9`.
+
+**Ловушки.** Hook `format-and-lint` на Windows падает с `prettier ENOENT`, Prettier проверять вручную через `node node_modules/prettier/bin/prettier.cjs --check`. Каталог фазы 08 в git не попал (untracked), фаза 09 коммитится.
+
 ## 2026-12-07 — ДЗ-6: старт фазы 9 «Production Ready» (ветка `feat/hw6-production`)
 
 **Сделано.** Текст задания сохранён в `docs/homework-6.md`. Фаза 9 «Production Ready: контур качества и деплой» добавлена в ROADMAP через `phase.add`, Goal и требования HW6-1..HW6-6, HW6-README, HW6-GSD (`8c7e941`). Ветка `feat/hw6-production` создана от `origin/main` (`3bf21f4`, после PR #25). Сверка с заданием: CI (`.github/` нет) и защита `main` («Branch not protected») отсутствуют. Внешнего мониторинга тоже нет. Есть агент `reviewer`, `/api/health` с healthcheck в compose, VPS https://otus-ai.silentharbor.ru/, 740 unit-тестов, 110 тестов БД и 90 e2e.
