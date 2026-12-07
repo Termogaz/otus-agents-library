@@ -4,17 +4,17 @@ milestone: v1.0
 current_phase: 6
 current_phase_name: Продуктовая аналитика и визуальная концепция
 status: executing
-stopped_at: Phase 07 complete, ready to execute Phase 6
-last_updated: "2026-11-16T17:20:24.250Z"
-last_activity: 2026-11-16
-last_activity_desc: Phase 07 complete, transitioned to Phase 6
-state_head: e1f4456ebecf9679ef6e1482eaab663c1470281f
+stopped_at: Phase 8 complete, ready to execute Phase 6
+last_updated: "2026-11-22T17:21:29.129Z"
+last_activity: 2026-11-22
+last_activity_desc: Phase 8 complete, transitioned to Phase 6
+state_head: 716da080eace7642736fca6741b3dda6a02f3ce8
 progress:
-  total_phases: 7
-  completed_phases: 6
-  total_plans: 23
-  completed_plans: 19
-  percent: 86
+  total_phases: 8
+  completed_phases: 7
+  total_plans: 37
+  completed_plans: 33
+  percent: 88
 milestone_name: "ДЗ-2: агентно-ориентированный пайплайн"
 ---
 
@@ -25,21 +25,21 @@ milestone_name: "ДЗ-2: агентно-ориентированный пайп�
 See: .planning/PROJECT.md (updated 2026-10-22)
 
 **Core value:** Проверяющий по README и репозиторию видит, что каждый пункт текущего ДЗ выполнен и воспроизводим: настройка есть в git, есть доказательство работы (команда, скриншот, коммит).
-**Current focus:** ДЗ-4 — быстрое прототипирование и сборка MVP, фаза 7, ветка `feat/mvp-prototype`
+**Current focus:** Phase 8 — Бэкенд на PostgreSQL с AI-агентом
 
 ## Current Position
 
-Phase: 07 (Быстрое прототипирование и сборка MVP) — COMPLETE (GSD перевёл указатель на фазу 6; она по замыслу ДЗ-3 только план, без исполнения)
-Plan: 10 of 10
-Status: Phase 7 complete, verification passed (override SC-6: хостинг Play2Go)
-Last activity: 2026-11-16 — Phase 07 complete, transitioned to Phase 6
+Phase: 6 — Продуктовая аналитика и визуальная концепция
+Plan: Not started
+Status: Ready to execute
+Last activity: 2026-11-22 — Phase 8 complete, transitioned to Phase 6
 
-Progress: [██████████] 100% (фаза 7, 10/10)
+Progress: [█████████░] 88% (фаза 7, 10/10)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 19
+- Total plans completed: 33
 - Average duration: -
 - Total execution time: -
 
@@ -49,6 +49,7 @@ Progress: [██████████] 100% (фаза 7, 10/10)
 |-------|-------|-------|----------|
 | 01 | 9 | - | - |
 | 07 | 10 | - | - |
+| 8 | 14 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -78,6 +79,20 @@ Progress: [██████████] 100% (фаза 7, 10/10)
 | Phase 07 P07 | 25 min | 3 tasks | 14 files |
 | Phase 07 P08 | 20 min | 3 tasks | 9 files |
 | Phase 07 P09 | 15 min | 3 tasks | 4 files |
+| Phase 08 P01 | 35min | 3 tasks | 5 files |
+| Phase 08 P02 | 30 min | 3 tasks | 9 files |
+| Phase 08 P03 | 25 min | 3 tasks | 11 files |
+| Phase 08 P04 | 20 min | 3 tasks | 12 files |
+| Phase 08 P05 | 15 min | 3 tasks | 8 files |
+| Phase 08 P06 | 20 min | 3 tasks | 9 files |
+| Phase 08 P07 | 25 min | 3 tasks | 13 files |
+| Phase 08 P08 | 35 min | 3 tasks | 7 files |
+| Phase 08 P09 | 13 min | 3 tasks | 14 files |
+| Phase 08 P10 | 40 min | 3 tasks | 13 files |
+| Phase 08 P11 | 30 min | 3 tasks | 11 files |
+| Phase 08 P12 | 40 min | 3 tasks | 17 files |
+| Phase 08 P13 | ~1 h | 3 tasks | 3 files |
+| Phase 08 P14 | 60 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -113,11 +128,31 @@ Recent decisions affecting current work:
 - [Phase 07]: [07-09] Хостинг выбран автором: собственный VPS с Docker Compose и Caddy (HTTPS, reverse_proxy на 127.0.0.1:8080) вместо Vercel и TimeWeb Cloud; в README принятый риск: MVP пишет в файл на томе (D-14)
 - [Phase 07]: [07-09] Один домен https://otus-ai.silentharbor.ru/ для /, /v2/, /prototype/; VITE_APP_ORIGIN не задаётся; чек-лист D-13 на публичном адресе с E2E_REAL_FONT=1: 5 passed
 - [Phase 07]: [07-09] 21st.dev в README: только просмотренные образцы, код не брался (DESIGN.md «Откуда взято»)
+- [Phase 08]: [08-01] Спека API: 19 маршрутов (порог теста >= 19), STORAGE_ERROR сохранён для режима JSON
+- [Phase 08]: [08-01] schema_migrations.version integer по плану (RESEARCH предлагал text); 08-03 следует плану
+- [Phase 08]: [08-01] Спека API и раздел Схема данных закоммичены до кода маршрутов; Docker 29.9.3 и файл окружения подтверждены автором
+- [Phase 08]: [08-02] library_api включена в library_owner (grant) для set role в пробах RLS; healthcheck postgres через TCP; имя файла окружения только в LOCAL_ENV_FILE; MCP работает через host.docker.internal без запасного --network
+- [Phase 08]: [08-03] Автор выбрал вариант B: npm run check включает test:db (нужен запущенный Docker); AGENTS.md обновлён с согласия автора
+- [Phase 08]: [08-04] AppDeps принимает ровно одно из repo (SerialStorage) или storage; контекст запроса пока SYSTEM_LIBRARIAN; в production без STORAGE=postgres сервер не стартует, образ api до 08-13 не запускать
+- [Phase 08]: [08-05] Выдача блокирует книгу, затем читателя (for update), возврат — строку выдачи; тест гонки ждёт двух ожидающих транзакций через pg_stat_activity без пауз; каталог берёт число активных выдач (availableCopiesFromCount, activeLoanCounts)
+- [Phase 08]: [08-06] Удаление с историей выдач: RESTRICT плюс 409 *_HAS_LOAN_HISTORY, без каскада (подтверждено автором 2026-11-22); available в GET и PATCH книги по activeLoanCounts
+- [Phase 08]: [08-07] Вход: scrypt, httpOnly cookie library_session, в БД sha256 токена; сессия и пароль только через SECURITY DEFINER auth_*; LoginLimiter 5 неудач за 15 минут по логину; при включённом входе contextOf без контекста даёт 401; create-user читает пароль из stdin
+- [Phase 08]: [08-08] RLS: FORCE на books, readers, loans, users; политики владельца только на чтение под definer-функции; requireRole по колонке «Роли» спеки; 12 проб через Postgres MCP, автор подтвердил («пробы ok»)
+- [Phase 08]: [08-09] CORS своей middleware без пакета cors, originCheck 403 ORIGIN_NOT_ALLOWED; список origin в конфиге только вида схема://хост[:порт]; TRUST_PROXY по умолчанию 0 (на VPS 1 задаёт 08-13)
+- [Phase 08]: [08-09] Сокращённый proxy Vite включает changeOrigin: true и ломал проверку Origin; в vite.config.ts явно changeOrigin: false (e2e 66 passed). db:import идемпотентен (ON CONFLICT DO NOTHING), на dev-базе перенесено 51 книга, 43 читателя, 41 выдача
+- [Phase 08]: [08-10] e2e идут через setup-проект и storageState на Postgres (library_test), global-setup очищает только базу с суффиксом _test; /login/ — четвёртый вход Vite, тексты ошибок входа по колонке «Текст в UI» спеки, safeNext пропускает только путь своего сайта
+- [Phase 08]: [08-11] SessionBar стоит после содержимого /v2/: первый Tab должен попадать в выбор книги (существующий v2-layout.spec); для четырёх кодов старого клиента побеждает карта src/client/api.ts, тексты колонки «Текст в UI» спеки приведены к ней
+- [Phase 08]: [08-12] Автор (Open Question 1): модель DeepSeek по умолчанию deepseek-flash, имя в DEEPSEEK_MODEL; квота AI в ai_usage (FORCE RLS), вызов модели вне транзакции, итог черновика общим Outcome App (place draft); живая проверка с ключом за автором
+- [Phase 08]: [08-13] Автор (Open Question 5): вариант A, на VPS импортирован library.json с тома целиком; compose: api на library_api, tools с профилем и томом JSON только на чтение; чек-лист D-13 на публичном адресе 7 passed (2 setup + 5); нет CLI смены пароля — обход: удалить пользователя и повторить create-user (пробел для README 08-14)
+- [Phase 08]: [08-14] Снимок AI в README подписан как сделанный с подменённым ответом модели, живая проверка DeepSeek не заявлена; в README и журнале нет логинов и значений секретов
+- [Phase 08]: [08-14] Принятое отклонение: npm run check на Windows 705/706, красный только известный тест hook format-and-lint (вне фазы); вопрос о принятии или исправлении hook вынесен автору
 
 ### Roadmap Evolution
 
 - Phase 6 added: Продуктовая аналитика и визуальная концепция
 - Phase 7 added: Быстрое прототипирование и сборка MVP
+- Phase 8 added: Бэкенд на PostgreSQL с AI-агентом (ДЗ-5, `docs/homework-5.md`)
+- Phase 9 added: Production Ready: контур качества и деплой (ДЗ-6, `docs/homework-6.md`), ветка `feat/hw6-production`
 
 ### Pending Todos
 
@@ -140,7 +175,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-16T17:03:10.647Z
-Stopped at: Phase 07 complete, ready to execute Phase 6
+Last session: 2026-11-22T13:48:59.354Z
+Stopped at: Phase 8 complete, ready to execute Phase 6
 Resume file: None
-Next: ДЗ-4, ветка `feat/mvp-prototype`: фаза 7 завершена и проверена — push и PR в `main` с подтверждения автора
+Next: ДЗ-6, ветка `feat/hw6-production`: фаза 9 добавлена — `/gsd-discuss-phase 9`

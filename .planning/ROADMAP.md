@@ -32,6 +32,8 @@
 - [x] **Phase 5: Архитектура, README и сдача** - `docs/architecture.md`, README «Модуль 2», PR в `main`, тег `hw2-submitted` (completed 2026-10-26)
 - [ ] **Phase 6: Продуктовая аналитика и визуальная концепция** - аналоги, критика PRD, UX-паттерны, цвета, `DESIGN.md`, план без реализации
 - [x] **Phase 7: Быстрое прототипирование и сборка MVP** - второй вариант фронта на Tailwind и shadcn/ui: прототип `/prototype/`, MVP `/v2/`, Docker и nginx, хостинг (completed 2026-11-16)
+- [x] **Phase 8: Бэкенд на PostgreSQL с AI-агентом** - схема в `architecture.md`, БД и MCP, auth и RLS, API через TDD, фронт на живом API, README «Модуль 5» (completed 2026-11-22)
+- [ ] **Phase 9: Production Ready: контур качества и деплой** - AI-ревью PR, security-аудит, тесты error paths и границ, e2e агентом с браузером, CI с блокировкой мерджа, деплой с health check и мониторингом, README «Модуль 6»
 
 ## Phase Details
 
@@ -203,7 +205,7 @@ Plans:
 
 **Execution Order:**
 Фазы выполняются по порядку номеров: 1 → 2 → 3 → 4 → 5. Фаза 4 зависит только от фазы 1
-и может идти раньше фаз 2–3 или между ними; фаза 5 — строго последней в вехе ДЗ-2. Фаза 6 относится к ДЗ-3, фаза 7 — к ДЗ-4.
+и может идти раньше фаз 2–3 или между ними; фаза 5 — строго последней в вехе ДЗ-2. Фаза 6 относится к ДЗ-3, фаза 7 — к ДЗ-4, фаза 8 — к ДЗ-5.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -214,3 +216,65 @@ Plans:
 | 5. Архитектура, README и сдача | -/- (без планов) | Complete | 2026-10-26 |
 | 6. Продуктовая аналитика и визуальная концепция | 0/4 | Planned | - |
 | 7. Быстрое прототипирование и сборка MVP | 10/10 | Complete    | 2026-11-16 |
+| 8. Бэкенд на PostgreSQL с AI-агентом | 14/14 | Complete    | 2026-11-22 |
+| 9. Production Ready: контур качества и деплой | 0/0 | Not started | - |
+
+### Phase 8: Бэкенд на PostgreSQL с AI-агентом
+
+**Goal:** ДЗ-5 (`docs/homework-5.md`): схема данных из PRD в `docs/architecture.md`, БД с подключением агента через MCP, auth и RLS с негативными тестами доступа, API по спеке через TDD (CRUD и бизнес-сценарий), фронт `/v2/` на живом API с обработкой ошибок и CORS, опционально AI-фича; README «Модуль 5». Развилки согласуются с автором до реализации
+**Requirements**: HW5-1..HW5-5 — пункты 1–5 `docs/homework-5.md`; HW5-AI — опциональный AI-пункт; HW5-README — критерий оценки (README, скриншот, ссылка на GitHub). Решения D-01..D-17 — `08-CONTEXT.md`
+**Depends on:** Phase 7
+**Plans:** 14/14 plans complete
+
+Plans:
+**Wave 1**
+- [x] 08-01-PLAN.md — письменная спека API и схема данных до кода, окружение автора для БД (HW5-1, HW5-4)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 08-02-PLAN.md — PostgreSQL в Docker с ролями для RLS, подключение агента через MCP (HW5-2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 08-03-PLAN.md — миграции, раннер, отдельный прогон тестов БД, выбор автора о готовности (HW5-2, HW5-1)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 08-04-PLAN.md — API на Postgres: транзакция на запрос, контекст пользователя, STORAGE, безопасные ошибки БД (HW5-4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 08-05-PLAN.md — выдача и возврат на Postgres с блокировками строк и тестом гонки (HW5-4)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 08-06-PLAN.md — CRUD книг и читателей по спеке через TDD (HW5-4)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 08-07-PLAN.md — вход, выход и сессии на Postgres (HW5-3)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 08-08-PLAN.md — Row Level Security, негативные тесты доступа, пробы RLS через MCP (HW5-3)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 08-09-PLAN.md — CORS и проверка Origin, доверие прокси, импорт `data/library.json` в Postgres (HW5-5, HW5-4)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [x] 08-10-PLAN.md — страница входа `/login/`, e2e на тестовой базе Postgres (HW5-5)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [x] 08-11-PLAN.md — `/v2/` на живом API с ролями: сессия, «Мои книги», ошибки API (HW5-5)
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [x] 08-12-PLAN.md — AI-черновик карточки книги через DeepSeek с суточной квотой (HW5-AI)
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [x] 08-13-PLAN.md — выкладка на VPS: Postgres в compose, миграции, импорт по выбору автора (HW5-2, HW5-5)
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [x] 08-14-PLAN.md — README «Модуль 5», снимки, отметки в PRD, запись в `docs/memory.md` (HW5-README)
+
+### Phase 9: Production Ready: контур качества и деплой
+
+**Goal:** ДЗ-6 (`docs/homework-6.md`): провести проект через полный контур качества и вывести в production — независимое AI-ревью хотя бы одного PR, security-аудит (OWASP-проверка кода, `npm audit`, секреты), тест-сьют с покрытием error paths и границ, e2e-прогон агентом с браузером по 2–3 ключевым сценариям, CI в GitHub Actions на каждый PR с блокировкой мерджа при падении, деплой на VPS с health check и мониторингом; README «Модуль 6» со ссылкой на прод, снимком зелёного пайплайна и итогами аудита. Фича идёт через полный GSD-цикл: verify — тест-сьют и e2e, ship — PR с мерджем, заблокированным до зелёного CI. Развилки (способ AI-ревью, мониторинг, CD, защита `main`, новые пакеты) согласуются с автором до реализации
+**Requirements**: HW6-1..HW6-6 — пункты 1–6 `docs/homework-6.md`; HW6-README — README (прод, пайплайн, аудит); HW6-GSD — критерий оценки (verify и ship с заблокированным мерджем)
+**Depends on:** Phase 8
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 9 to break down)
