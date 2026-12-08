@@ -63,6 +63,17 @@ describe('.github/workflows/ci.yml', () => {
     expect(checks).not.toContain('continue-on-error');
   });
 
+  it('builds the production client and server in checks job', () => {
+    // Сборка как в Dockerfile: иначе сломанная сборка всплывёт только на VPS после мерджа
+    const checks = jobBlock('checks');
+    const install = checks.indexOf('- run: npm ci');
+    expect(install).toBeGreaterThan(-1);
+    expect(checks.indexOf('- run: npm run build')).toBeGreaterThan(install);
+    expect(checks.indexOf('- run: npx tsc -p tsconfig.server.json --noEmit')).toBeGreaterThan(
+      install,
+    );
+  });
+
   it('grants a read-only token and cancels superseded runs of the same ref', () => {
     expect(topBlock('permissions')).toMatch(/^ {2}contents: read$/m);
     const concurrency = topBlock('concurrency');

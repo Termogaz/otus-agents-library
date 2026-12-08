@@ -35,6 +35,9 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+      # Сборка как в Dockerfile: сломанная сборка не должна всплыть только на VPS после мерджа
+      - run: npm run build
+      - run: npx tsc -p tsconfig.server.json --noEmit
       # Порог по prod-зависимостям: high и critical валят job; dev-пакеты в образ не попадают
       # и проверяются вручную (docs/security-audit.md)
       - name: Аудит prod-зависимостей
