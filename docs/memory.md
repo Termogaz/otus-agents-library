@@ -3,6 +3,16 @@
 Журнал сессий и шагов: что сделано, какие решения приняты, что дальше, на чём споткнулись.
 Новые записи — сверху. Формат записи: **Сделано / Решение / Дальше / Ловушки**.
 
+## 2026-12-08 — ДЗ-6: 09-04, security-аудит (Task 1)
+
+**Сделано.** `docs/security-audit.md`: OWASP A01–A10 по отчёту агента `reviewer` (0 Critical, 0 High, 0 Medium, 13 Low в коде и конфигурации), `npm audit` prod (6: body-parser 2.3.0 high, cross-spawn 7.0.6 critical только на Windows, 4 moderate через CLI shadcn) и dev (14), пробный `npm audit fix` без `--force` (все исправления в пределах semver, lockfile не менялся), поиск секретов по дереву и 293 коммитам (ничего), заголовки прода (`X-Powered-By: Express`, версия nginx, нет HSTS, CSP, XFO, Referrer-Policy). Сырой вывод в `.local/audit/`.
+
+**Решение.** A07 (лимитер без сведения IPv6 к /64) понижен до Low: у домена нет AAAA-записи. Critical и High только в зависимостях, они уходят в 09-05.
+
+**Дальше.** Task 2: автор выбирает список пакетов (A/B/C) и «исправить»/«риск» по каждой Low; Task 3: X-Powered-By и заголовки nginx по TDD.
+
+**Ловушки.** Hook protect-files отклоняет команду, где подстановка переменной стоит рядом с именем файла окружения: шаблоны поиска секретов писать литералом. `shadcn` в `dependencies` попадает в образ api через `npm ci --omit=dev`, хотя в рантайме не нужен.
+
 ## 2026-12-08 — ДЗ-6: 09-03, автодеплой по SSH и защита main
 
 **Сделано.** `.github/workflows/deploy.yml` (push в `main` и `workflow_dispatch`, concurrency `deploy` без отмены, строгий ключ хоста, секреты только через env, `git pull --ff-only` → миграции → `up -d --build --wait` → проверка `/api/health/ready` с повторами), 7 тестов в `tests/unit/workflows.test.ts` (`af277a2`). Автор подготовил VPS (клон, отдельный ключ `library_deploy`) и завёл пять секретов `DEPLOY_*`; строгий ssh с этим ключом проверен. Защита `main` включена `gh api -X PUT` после «да» автора: checks `checks`, `db`, `e2e`, strict, enforce_admins, 0 одобрений, без force push и удаления; GET совпал с `docs/branch-protection.json`. В `docker-compose.yml` добавлен `restart: unless-stopped` для postgres, api, web (`5d98b62`, тест `compose-config`).
