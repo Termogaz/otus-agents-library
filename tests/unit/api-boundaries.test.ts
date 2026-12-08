@@ -160,7 +160,7 @@ describe('session cookie header', () => {
 describe('AI model failures', () => {
   const deps = { apiKey: 'test-key', model: 'test-model', timeoutMs: 1000 };
 
-  it('answers 502 without the rejection text when the model call rejects with a non-error value', async () => {
+  it('rejects with 502 AI_UPSTREAM_ERROR without the rejection text when the model call rejects with a non-error value', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(MARKER);
 
@@ -173,7 +173,7 @@ describe('AI model failures', () => {
     expect(logged).not.toContain(MARKER);
   });
 
-  it('answers 502 AI_BAD_RESPONSE when the model body has the wrong shape', async () => {
+  it('rejects with 502 AI_BAD_RESPONSE when the model body has the wrong shape', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const fetchImpl = vi
       .fn<typeof fetch>()
