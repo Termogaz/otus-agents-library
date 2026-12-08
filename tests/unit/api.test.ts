@@ -259,4 +259,26 @@ describe('GET /api/loans', () => {
     expect(res.status).toBe(200);
     expect(res.body.map((l: { readerId: string }) => l.readerId)).toEqual([boris]);
   });
+
+  it('returns a loan exactly at the due time without marking it overdue', async () => {
+    const loan = await checkout(await createBook(), await createReader());
+    const dueAt = new Date(start.getTime() + 14 * day);
+    expect(loan.body.dueAt).toBe(dueAt.toISOString());
+
+    now = dueAt;
+    const returned = await request(app).post(`/api/loans/${loan.body.id}/return`);
+    expect(returned.status).toBe(200);
+    expect(returned.body.returnedAt).toBe(dueAt.toISOString());
+
+    // Возвращённая выдача не просрочивается и позже срока
+    now = new Date(dueAt.getTime() + day);
+    expect((await request(app).get('/api/loans')).body[0].overdue).toBe(false);
+  });
+
+  it('marks an unreturned loan overdue one millisecond after the due time', async () => {
+    await checkout(await createBook(), await createReader());
+
+    now = new Date(start.getTime() + 14 * day + 1);
+    expect((await request(app).get('/api/loans')).body[0].overdue).toBe(true);
+  });
 });
