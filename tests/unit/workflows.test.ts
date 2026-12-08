@@ -116,3 +116,79 @@ describe('.github/workflows/ci.yml', () => {
     expect(payload.required_pull_request_reviews.required_approving_review_count).toBe(0);
   });
 });
+
+// Тот же приём, что для ci.yml: текст без строк-комментариев
+const deploy = readFileSync('.github/workflows/deploy.yml', 'utf8')
+  .split('\n')
+  .filter((line) => !/^\s*#/.test(line))
+  .join('\n');
+
+function deployTop(key: string): string {
+  const start = deploy.search(new RegExp(`^${key}:`, 'm'));
+  if (start === -1) return '';
+  const rest = deploy.slice(start + key.length + 1);
+  const next = rest.search(/^\S/m);
+  return next === -1 ? rest : rest.slice(0, next);
+}
+
+describe('.github/workflows/deploy.yml', () => {
+  it('deploys only on push to main and on manual dispatch', () => {
+    const on = deployTop('on');
+    expect(on).toMatch(/^ {2}push:\n {4}branches: \[main\]/m);
+    expect(on).toMatch(/^ {2}workflow_dispatch:/m);
+    // Секреты деплоя не должны быть доступны коду из pull request
+    expect(deploy).not.toContain('pull_request');
+  });
+
+  it('never runs two deploys at once and never cancels a running one', () => {
+    const concurrency = deployTop('concurrency');
+    expect(concurrency).toMatch(/^ {2}group: deploy$/m);
+    expect(concurrency).toMatch(/^ {2}cancel-in-progress: false$/m);
+  });
+
+  it('checks the host key strictly against the known_hosts secret', () => {
+    expect(deploy).toContain('StrictHostKeyChecking=yes');
+    expect(deploy).toContain('IdentitiesOnly=yes');
+    // Ключ хоста нельзя отключать или получать на лету: он берётся только из секрета
+    expect(deploy).not.toMatch(/StrictHostKeyChecking[= ]+(no|accept-new|off)/);
+    expect(deploy).not.toContain('keyscan');
+    expect(deploy).toMatch(/^\s+DEPLOY_KNOWN_HOSTS: \$\{\{ secrets\.DEPLOY_KNOWN_HOSTS \}\}$/m);
+    expect(deploy).toMatch(/"\$DEPLOY_KNOWN_HOSTS" > ~\/\.ssh\/known_hosts/);
+  });
+
+  it('passes secrets only through env mappings', () => {
+    const lines = deploy.split('\n').filter((line) => line.includes('${{ secrets.'));
+    expect(lines.length).toBeGreaterThanOrEqual(5);
+    for (const line of lines) {
+      // Подстановка в текст скрипта позволила бы инъекцию и случайный вывод значения
+      expect(line.trim(), line).toMatch(/^(\w+): \$\{\{ secrets\.(\w+) \}\}$/);
+      const [, name, secret] = line.trim().match(/^(\w+): \$\{\{ secrets\.(\w+) \}\}$/) ?? [];
+      expect(name).toBe(secret);
+    }
+    // set -x напечатал бы раскрытые значения переменных в лог
+    expect(deploy).not.toMatch(/set -\w*x/);
+  });
+
+  it('pulls fast-forward only and migrates before restarting services', () => {
+    const pull = deploy.indexOf('--ff-only');
+    const migrate = deploy.indexOf('migrate.js');
+    const restart = deploy.indexOf('up -d --build --wait');
+    expect(pull).toBeGreaterThan(-1);
+    expect(migrate).toBeGreaterThan(pull);
+    // Новый api не должен стартовать на старой схеме
+    expect(restart).toBeGreaterThan(migrate);
+  });
+
+  it('fails unless readiness answers on the public address', () => {
+    const curl = deploy.split('\n').find((line) => line.includes('/api/health/ready')) ?? '';
+    expect(curl).toContain('https://otus-ai.silentharbor.ru/api/health/ready');
+    for (const flag of ['--fail', '--retry ', '--retry-all-errors']) {
+      expect(curl, flag).toContain(flag);
+    }
+  });
+
+  it('reads the project path from the DEPLOY_PATH secret and grants a read-only token', () => {
+    expect(deploy).toMatch(/^\s+DEPLOY_PATH: \$\{\{ secrets\.DEPLOY_PATH \}\}$/m);
+    expect(deployTop('permissions')).toMatch(/^ {2}contents: read$/m);
+  });
+});

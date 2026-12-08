@@ -1,0 +1,68 @@
+# Автодеплой на VPS (ДЗ-6, пункт 6, D-10): после мерджа PR в main и вручную.
+# В main попадают только PR с зелёным CI (защита ветки, D-06), поэтому деплой не обгоняет CI.
+# Секреты DEPLOY_* автор заводит сам; здесь они доступны только через env, не в тексте скриптов.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Только чтение: репозиторий этому workflow менять не нужно
+permissions:
+  contents: read
+
+# Два мерджа подряд выкатываются по очереди, идущий деплой не обрывается посередине
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Значения только из секретов; в команды они попадают как переменные оболочки
+    env:
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+    steps:
+      # Ключ хоста берётся только из секрета, сверенного автором с отпечатком на сервере:
+      # на лету он не запрашивается, иначе подмена хоста прошла бы незамеченной
+      - name: SSH-ключ и known_hosts
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # Сценарий идёт на stdin (кавычки у ограничителя: переменные раскрываются на сервере).
+      # docker compose run с -T и пустым stdin: иначе он прочитал бы остаток сценария
+      - name: Обновление на VPS
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- "$DEPLOY_PATH" <<'REMOTE'
+          set -euo pipefail
+          cd "$1"
+          if [ "$(git rev-parse --abbrev-ref HEAD)" != "main" ]; then
+            echo "Клон на VPS стоит не на main, деплой остановлен" >&2
+            exit 1
+          fi
+          git pull --ff-only origin main
+          docker compose --profile tools build
+          docker compose up -d --wait postgres
+          docker compose --profile tools run --rm -T tools dist/api/server/cli/migrate.js < /dev/null
+          docker compose up -d --build --wait
+          docker compose ps
+          REMOTE
+
+      # Не 200 от readiness (база недоступна или сайт не поднялся) делает workflow красным
+      - name: Проверка readiness
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors https://otus-ai.silentharbor.ru/api/health/ready
+
+      - name: Удаление ключа
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
