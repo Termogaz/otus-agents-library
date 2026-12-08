@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 09
 current_phase_name: "Production Ready: контур качества и деплой"
 status: executing
-stopped_at: Completed 09-02-PLAN.md
-last_updated: "2026-12-08T18:32:33.717Z"
+stopped_at: Completed 09-03-PLAN.md
+last_updated: "2026-12-08T19:35:01.048Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 09 execution started
-state_head: e758015aa4fd088d719e93e5b548ff2d25beefe2
+state_head: 5d98b62240988d415b007d23a39bd61c02e441e7
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 47
-  completed_plans: 35
+  completed_plans: 36
 milestone_name: "ДЗ-2: агентно-ориентированный пайплайн"
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-10-22)
 ## Current Position
 
 Phase: 09 (Production Ready: контур качества и деплой) — EXECUTING
-Plan: 3 of 10
+Plan: 4 of 10
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 09 execution started
 
@@ -94,6 +94,7 @@ Progress: [█████████░] 88% (фаза 7, 10/10)
 | Phase 08 P14 | 60 min | 3 tasks | 7 files |
 | Phase 09 P01 | 30 min | 3 tasks | 5 files |
 | Phase 09 P02 | 25 min | 3 tasks | 10 files |
+| Phase 09 P03 | 40 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -149,6 +150,7 @@ Recent decisions affecting current work:
 - [Phase 08]: [08-14] Принятое отклонение: npm run check на Windows 705/706, красный только известный тест hook format-and-lint (вне фазы); вопрос о принятии или исправлении hook вынесен автору
 - [Phase 09]: [09-01] Автор: вариант A — один ship-PR #26 feat/hw6-production → main; согласие на push ветки для 09-01..09-09 без --force; required checks checks, db, e2e, защита с 0 одобрений включается в 09-03
 - [Phase 09]: [09-02] Docker healthcheck остаётся на /api/health; ready без версии и коммита, проба через AppDeps.readiness; успешные health-запросы в лог не пишутся; requestLog первым middleware, errorCode из handleError
+- [Phase 09]: [09-03] Деплой на VPS под root (решение автора, проект тестовый); риск утечки DEPLOY_SSH_KEY принят, смягчение: отдельный ключ с restrict, StrictHostKeyChecking=yes, known_hosts из секрета; защита main включена (checks, db, e2e, strict, enforce_admins, 0 одобрений), у compose добавлен restart: unless-stopped
 
 ### Roadmap Evolution
 
@@ -178,7 +180,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T18:32:33.357Z
-Stopped at: Completed 09-02-PLAN.md
+Last session: 2026-12-08T19:35:00.707Z
+Stopped at: Completed 09-03-PLAN.md
 Resume file: None
 Next: ДЗ-6, ветка `feat/hw6-production`: контекст фазы 9 записан (09-CONTEXT.md, D-01..D-18) — `/gsd-plan-phase 9`

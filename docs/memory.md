@@ -3,6 +3,16 @@
 Журнал сессий и шагов: что сделано, какие решения приняты, что дальше, на чём споткнулись.
 Новые записи — сверху. Формат записи: **Сделано / Решение / Дальше / Ловушки**.
 
+## 2026-12-08 — ДЗ-6: 09-03, автодеплой по SSH и защита main
+
+**Сделано.** `.github/workflows/deploy.yml` (push в `main` и `workflow_dispatch`, concurrency `deploy` без отмены, строгий ключ хоста, секреты только через env, `git pull --ff-only` → миграции → `up -d --build --wait` → проверка `/api/health/ready` с повторами), 7 тестов в `tests/unit/workflows.test.ts` (`af277a2`). Автор подготовил VPS (клон, отдельный ключ `library_deploy`) и завёл пять секретов `DEPLOY_*`; строгий ssh с этим ключом проверен. Защита `main` включена `gh api -X PUT` после «да» автора: checks `checks`, `db`, `e2e`, strict, enforce_admins, 0 одобрений, без force push и удаления; GET совпал с `docs/branch-protection.json`. В `docker-compose.yml` добавлен `restart: unless-stopped` для postgres, api, web (`5d98b62`, тест `compose-config`).
+
+**Решение.** Пользователь деплоя — root (автор: проект тестовый); принятый риск — утечка `DEPLOY_SSH_KEY` даёт root на VPS, смягчение: отдельный ключ с `restrict`, `StrictHostKeyChecking=yes`, known_hosts из секрета. Рекомендованный отдельный пользователь в группе docker отклонён. Миграции идут до перезапуска api новым кодом; откат — `git revert -m 1` через PR, путь записан в `docs/branch-protection.md`. Первый деплой случится только после мерджа ship-PR.
+
+**Дальше.** 09-04: аудит безопасности по OWASP и `npm audit`.
+
+**Ловушки.** На Windows `ssh-keyscan` падает с `choose_kex: unsupported KEX method sntrup761x25519-sha512@openssh.com` (OpenSSH 10.2 на VPS): строку known_hosts собрали из `/etc/ssh/ssh_host_ed25519_key.pub` на сервере по доверенной ssh-сессии и сверили отпечатки. `gh secret set` вне каталога репозитория ставит секрет не туда: указывать `-R Termogaz/otus-agents-library`. На VPS у compose не было restart policy, после перезагрузки сервера прод отвечал 502, пока автор не выполнил `docker compose up -d --wait` и `docker update --restart unless-stopped`. `workflow_dispatch` работает только для workflow из ветки по умолчанию.
+
 ## 2026-12-08 — ДЗ-6: 09-02, readiness и JSON-лог запросов
 
 **Сделано.** `GET /api/health/ready`: 200 `{ status: 'ok' }` или 503 `{ code: 'DB_UNAVAILABLE' }` без текста исключения, `Cache-Control: no-store`, без cookie и Origin; строка в спеке API (20 маршрутов). `PostgresStorage.ping(timeoutMs = 2000)` — `select 1` в гонке с таймером; `buildApp` в режиме Postgres передаёт `readiness: () => storage.ping()`. `src/server/request-log.ts`: одна JSON-строка `{ time, method, path, status, durationMs, errorCode? }` на запрос в stdout, errorCode из `handleError`. Тесты: `health-ready` (unit 7, db 2), `request-log` (8).
