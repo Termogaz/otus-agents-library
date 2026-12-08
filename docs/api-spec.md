@@ -38,6 +38,7 @@
 | Метод  | Путь                    | Роли                    | Успех | Ошибки                                                                                                                                        |
 | ------ | ----------------------- | ----------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/api/health`           | anon, reader, librarian | 200   |                                                                                                                                               |
+| GET    | `/api/health/ready`     | anon, reader, librarian | 200   | 503 DB_UNAVAILABLE                                                                                                                            |
 | POST   | `/api/auth/login`       | anon                    | 200   | 400 VALIDATION_ERROR, 401 INVALID_CREDENTIALS, 429 TOO_MANY_ATTEMPTS                                                                          |
 | POST   | `/api/auth/logout`      | reader, librarian       | 204   |                                                                                                                                               |
 | GET    | `/api/auth/me`          | reader, librarian       | 200   | 401 UNAUTHENTICATED                                                                                                                           |
@@ -89,6 +90,7 @@
 | Маршрут                      | Запрос                                                   | Ответ                                                                                                           |
 | ---------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `GET /api/health`            | —                                                        | `{ status: 'ok' }`                                                                                              |
+| `GET /api/health/ready`      | —                                                        | `{ status: 'ok' }`; при недоступной базе 503 `{ code: 'DB_UNAVAILABLE' }`                                       |
 | `POST /api/auth/login`       | `{ login, password }`                                    | `{ login, role, readerId, readerName }`, ставит cookie                                                          |
 | `POST /api/auth/logout`      | —                                                        | пустое тело, cookie очищается                                                                                   |
 | `GET /api/auth/me`           | —                                                        | `{ login, role, readerId, readerName }`                                                                         |

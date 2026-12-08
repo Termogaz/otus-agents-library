@@ -10,9 +10,10 @@ function find(method: string, path: string) {
 
 describe('api spec', () => {
   it('parses every route of the spec table', () => {
-    // В спеке 19 маршрутов: книги и читатели по 5, выдачи 3, вход 4, health и AI по одному
-    expect(routes.length).toBeGreaterThanOrEqual(19);
+    // В спеке 20 маршрутов: книги и читатели по 5, выдачи 3, вход 4, health два, AI один
+    expect(routes.length).toBeGreaterThanOrEqual(20);
     expect(find('GET', '/api/health')).toBeDefined();
+    expect(find('GET', '/api/health/ready')).toBeDefined();
     expect(find('POST', '/api/ai/book-draft')).toBeDefined();
     expect(find('POST', '/api/loans/:id/return')).toMatchObject({ success: 200 });
   });
@@ -51,7 +52,9 @@ describe('api spec', () => {
   it('keeps login anonymous only', () => {
     expect(find('POST', '/api/auth/login')?.roles).toEqual(['anon']);
     for (const route of routes) {
-      if (route.path === '/api/health' || route.path === '/api/auth/login') continue;
+      // Оба health-маршрута открыты без входа (D-08)
+      const open = ['/api/health', '/api/health/ready', '/api/auth/login'];
+      if (open.includes(route.path)) continue;
       expect(route.roles, `${route.method} ${route.path}`).not.toContain('anon');
     }
   });

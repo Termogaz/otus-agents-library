@@ -33,6 +33,8 @@ export type AppDeps = (
   cors?: { allowedOrigins: ReadonlySet<string> };
   // Черновик книги от AI (D-14). Без него маршрут отвечает 503 AI_DISABLED
   ai?: AiDeps;
+  // Проба готовности (режим Postgres: запрос к базе). Без неё — режим JSON: ready отвечает 200
+  readiness?: () => Promise<void>;
 };
 
 // Пределы полей общие с черновиком AI (input-limits.ts)
@@ -97,6 +99,7 @@ export function createApp({
   auth,
   cors,
   ai,
+  readiness,
 }: AppDeps) {
   const app = express();
   // CORS и проверка Origin — первыми, до express.json и authenticate: preflight не должен
@@ -114,7 +117,24 @@ export function createApp({
   // Сессия (при включённом входе) и роль — на каждом маршруте данных отдельно
   const access = accessGuard(auth?.store);
 
+  // Liveness: процесс жив, базу не трогает. Docker healthcheck ходит сюда, чтобы сбой базы не
+  // останавливал web через depends_on
   app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  // Readiness: готовность принимать работу (в режиме Postgres — отвечает ли база). Открыт без
+  // входа, данных не читает; ответ не кешируется, подробности сбоя только во внутренний лог
+  app.get('/api/health/ready', async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (readiness) {
+      try {
+        await readiness();
+      } catch (error) {
+        console.error(error);
+        throw new ApiError(503, 'DB_UNAVAILABLE');
+      }
+    }
     res.json({ status: 'ok' });
   });
 
