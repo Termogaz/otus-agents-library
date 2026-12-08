@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import type pg from 'pg';
 import { createApp } from '../../src/server/app.js';
 import type { AuthStore } from '../../src/server/auth/auth.js';
+import { PostgresStorage } from '../../src/server/postgres/postgres-storage.js';
 import type { LibraryRepository } from '../../src/server/repository.js';
 
 // Хранилище readiness не трогает: репозиторий-пустышка
@@ -72,5 +74,30 @@ describe('GET /api/health/ready', () => {
 
     expect(ok.headers['cache-control']).toBe('no-store');
     expect(failed.headers['cache-control']).toBe('no-store');
+  });
+});
+
+// Заглушка пула: только метод query, остальное PostgresStorage.ping не использует
+function poolWith(query: (sql: string) => Promise<unknown>): pg.Pool {
+  return { query } as unknown as pg.Pool;
+}
+
+describe('PostgresStorage.ping', () => {
+  it('resolves ping when select 1 succeeds', async () => {
+    const query = vi.fn(async (_sql: string) => ({ rows: [{ '?column?': 1 }] }));
+
+    await expect(new PostgresStorage(poolWith(query)).ping()).resolves.toBeUndefined();
+
+    expect(query).toHaveBeenCalledWith('select 1');
+  });
+
+  it('rejects ping when the database does not answer in time', async () => {
+    // Запрос не завершается никогда: ping обязан отклониться по таймауту
+    const storage = new PostgresStorage(poolWith(() => new Promise<never>(() => undefined)));
+    const started = Date.now();
+
+    await expect(storage.ping(50)).rejects.toThrow('ping timeout');
+
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 });

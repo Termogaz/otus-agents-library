@@ -20,8 +20,11 @@ export function buildApp(config: AppConfig): {
     // Таймауты запроса, блокировки и соединения: без них запрос мог бы ждать бесконечно
     const pool = createPool(config.databaseUrl, config.db ?? DEFAULT_DB_TIMEOUTS);
     // В режиме Postgres вход обязателен; в режиме JSON входа нет
+    const storage = new PostgresStorage(pool);
     const app = createApp({
-      storage: new PostgresStorage(pool),
+      storage,
+      // Readiness проверяет базу; liveness (/api/health) от неё не зависит
+      readiness: () => storage.ping(),
       auth: { store: new PgAuthStore(pool), limiter: new LoginLimiter() },
       cors,
       // Без ключа ai не передаётся: маршрут отвечает 503 AI_DISABLED

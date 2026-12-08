@@ -37,4 +37,21 @@ export class PostgresStorage implements Storage {
   run<T>(ctx: RequestContext, fn: (repo: LibraryRepository) => Promise<T>): Promise<T> {
     return withRequestContext(this.pool, ctx, (client) => fn(new PostgresRepository(client)));
   }
+
+  // Проба для readiness. Короткий таймаут: монитор и деплой не должны висеть на мёртвой базе.
+  // Контекст пользователя не нужен: select 1 таблиц не читает.
+  async ping(timeoutMs = 2000): Promise<void> {
+    let timer: NodeJS.Timeout | undefined;
+    const query = this.pool.query('select 1');
+    // Проигравший гонку запрос может отклониться позже: без обработчика это unhandled rejection
+    query.catch(() => undefined);
+    const timeout = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error('ping timeout')), timeoutMs);
+    });
+    try {
+      await Promise.race([query, timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 }
