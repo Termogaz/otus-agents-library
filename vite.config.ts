@@ -35,5 +35,13 @@ export default defineConfig({
   },
   test: {
     include: ['tests/unit/**/*.test.ts'],
+    // Отчёт покрытия только по npm run coverage; порога нет, цифры — для обзора
+    coverage: {
+      provider: 'v8',
+      include: ['src/domain/**', 'src/server/**'],
+      reporter: ['text', 'html', 'json-summary'],
+      // Отчёт пишется и при упавшем тесте; код выхода прогона от этого не меняется
+      reportOnFailure: true,
+    },
   },
 });

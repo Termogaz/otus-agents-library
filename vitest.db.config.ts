@@ -13,5 +13,14 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 20000,
     hookTimeout: 30000,
+    // Отдельный каталог: отчёт db не затирает отчёт unit
+    coverage: {
+      provider: 'v8',
+      include: ['src/domain/**', 'src/server/**'],
+      reporter: ['text', 'html', 'json-summary'],
+      // Отчёт пишется и при упавшем тесте; код выхода прогона от этого не меняется
+      reportOnFailure: true,
+      reportsDirectory: 'coverage/db',
+    },
   },
 });
