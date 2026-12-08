@@ -274,7 +274,35 @@ Plans:
 **Goal:** ДЗ-6 (`docs/homework-6.md`): провести проект через полный контур качества и вывести в production — независимое AI-ревью хотя бы одного PR, security-аудит (OWASP-проверка кода, `npm audit`, секреты), тест-сьют с покрытием error paths и границ, e2e-прогон агентом с браузером по 2–3 ключевым сценариям, CI в GitHub Actions на каждый PR с блокировкой мерджа при падении, деплой на VPS с health check и мониторингом; README «Модуль 6» со ссылкой на прод, снимком зелёного пайплайна и итогами аудита. Фича идёт через полный GSD-цикл: verify — тест-сьют и e2e, ship — PR с мерджем, заблокированным до зелёного CI. Развилки (способ AI-ревью, мониторинг, CD, защита `main`, новые пакеты) согласуются с автором до реализации
 **Requirements**: HW6-1..HW6-6 — пункты 1–6 `docs/homework-6.md`; HW6-README — README (прод, пайплайн, аудит); HW6-GSD — критерий оценки (verify и ship с заблокированным мерджем)
 **Depends on:** Phase 8
-**Plans:** 0 plans
+**Plans:** 10 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 9 to break down)
+**Wave 1**
+- [ ] 09-01-PLAN.md — CI `ci.yml` (checks, db, e2e на Postgres service), payload защиты `main`, ship-PR
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 09-02-PLAN.md — `GET /api/health/ready` (select 1, 503 без деталей) и JSON-лог запросов в stdout
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 09-03-PLAN.md — автодеплой `deploy.yml` по SSH со строгим known_hosts, секреты автором, включение защиты `main`
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 09-04-PLAN.md — security-аудит: OWASP A01–A10 агентом, `npm audit`, секреты в истории, заголовки прода, исправления по решению автора
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 09-05-PLAN.md — исправление зависимостей, порог аудита в CI, `@vitest/coverage-v8` и отчёты покрытия «до»
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 09-06-PLAN.md — тесты error paths и границ по отчёту покрытия, гонка на пороге лимита, матрица `docs/test-matrix.md`
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 09-07-PLAN.md — агентный e2e на проде во встроенном браузере: три сценария и протокол
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 09-08-PLAN.md — AI-ревью ship-PR агентом `reviewer` в чистом контексте, исправления Critical и Warning
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 09-09-PLAN.md — verify (check + e2e), README «Модуль 6», снимки зелёного CI и блокировки PR, ответ на ревью
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 09-10-PLAN.md — деплой после мерджа, readiness на проде, UptimeRobot, разбор лога, PR с доказательствами
