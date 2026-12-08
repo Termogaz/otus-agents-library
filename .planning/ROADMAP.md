@@ -217,7 +217,7 @@ Plans:
 | 6. Продуктовая аналитика и визуальная концепция | 0/4 | Planned | - |
 | 7. Быстрое прототипирование и сборка MVP | 10/10 | Complete    | 2026-11-16 |
 | 8. Бэкенд на PostgreSQL с AI-агентом | 14/14 | Complete    | 2026-11-22 |
-| 9. Production Ready: контур качества и деплой | 0/0 | Not started | - |
+| 9. Production Ready: контур качества и деплой | 1/10 | In Progress | - |
 
 ### Phase 8: Бэкенд на PostgreSQL с AI-агентом
 
@@ -274,11 +274,11 @@ Plans:
 **Goal:** ДЗ-6 (`docs/homework-6.md`): провести проект через полный контур качества и вывести в production — независимое AI-ревью хотя бы одного PR, security-аудит (OWASP-проверка кода, `npm audit`, секреты), тест-сьют с покрытием error paths и границ, e2e-прогон агентом с браузером по 2–3 ключевым сценариям, CI в GitHub Actions на каждый PR с блокировкой мерджа при падении, деплой на VPS с health check и мониторингом; README «Модуль 6» со ссылкой на прод, снимком зелёного пайплайна и итогами аудита. Фича идёт через полный GSD-цикл: verify — тест-сьют и e2e, ship — PR с мерджем, заблокированным до зелёного CI. Развилки (способ AI-ревью, мониторинг, CD, защита `main`, новые пакеты) согласуются с автором до реализации
 **Requirements**: HW6-1..HW6-6 — пункты 1–6 `docs/homework-6.md`; HW6-README — README (прод, пайплайн, аудит); HW6-GSD — критерий оценки (verify и ship с заблокированным мерджем)
 **Depends on:** Phase 8
-**Plans:** 10 plans
+**Plans:** 1/10 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 09-01-PLAN.md — CI `ci.yml` (checks, db, e2e на Postgres service), payload защиты `main`, ship-PR
+- [x] 09-01-PLAN.md — CI `ci.yml` (checks, db, e2e на Postgres service), payload защиты `main`, ship-PR
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 09-02-PLAN.md — `GET /api/health/ready` (select 1, 503 без деталей) и JSON-лог запросов в stdout

@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 9
+current_phase: 09
 current_phase_name: "Production Ready: контур качества и деплой"
 status: executing
-stopped_at: Phase 9 context gathered
-last_updated: "2026-12-08T17:57:07.270Z"
-last_activity: 2026-11-22
-last_activity_desc: Phase 8 complete, transitioned to Phase 6
-state_head: 02a3d98c56c3fe520aeebde0aba016d0b170e87a
+stopped_at: Completed 09-01-PLAN.md
+last_updated: "2026-12-08T18:24:14.429Z"
+last_activity: 2026-12-08
+last_activity_desc: Phase 09 execution started
+state_head: ce56b99f5c03b78863d78692c6ec01f8034b249d
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 47
-  completed_plans: 33
+  completed_plans: 34
 milestone_name: "ДЗ-2: агентно-ориентированный пайплайн"
 ---
 
@@ -24,14 +24,14 @@ milestone_name: "ДЗ-2: агентно-ориентированный пайп�
 See: .planning/PROJECT.md (updated 2026-10-22)
 
 **Core value:** Проверяющий по README и репозиторию видит, что каждый пункт текущего ДЗ выполнен и воспроизводим: настройка есть в git, есть доказательство работы (команда, скриншот, коммит).
-**Current focus:** Phase 8 — Бэкенд на PostgreSQL с AI-агентом
+**Current focus:** Phase 09 — Production Ready: контур качества и деплой
 
 ## Current Position
 
-Phase: 9 (Production Ready: контур качества и деплой) — READY TO EXECUTE
-Plan: Not started
+Phase: 09 (Production Ready: контур качества и деплой) — EXECUTING
+Plan: 2 of 10
 Status: Ready to execute
-Last activity: 2026-11-22 — Phase 8 complete, transitioned to Phase 6
+Last activity: 2026-12-08 — Phase 09 execution started
 
 Progress: [█████████░] 88% (фаза 7, 10/10)
 
@@ -92,6 +92,7 @@ Progress: [█████████░] 88% (фаза 7, 10/10)
 | Phase 08 P12 | 40 min | 3 tasks | 17 files |
 | Phase 08 P13 | ~1 h | 3 tasks | 3 files |
 | Phase 08 P14 | 60 min | 3 tasks | 7 files |
+| Phase 09 P01 | 30 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -145,6 +146,7 @@ Recent decisions affecting current work:
 - [Phase 08]: [08-13] Автор (Open Question 5): вариант A, на VPS импортирован library.json с тома целиком; compose: api на library_api, tools с профилем и томом JSON только на чтение; чек-лист D-13 на публичном адресе 7 passed (2 setup + 5); нет CLI смены пароля — обход: удалить пользователя и повторить create-user (пробел для README 08-14)
 - [Phase 08]: [08-14] Снимок AI в README подписан как сделанный с подменённым ответом модели, живая проверка DeepSeek не заявлена; в README и журнале нет логинов и значений секретов
 - [Phase 08]: [08-14] Принятое отклонение: npm run check на Windows 705/706, красный только известный тест hook format-and-lint (вне фазы); вопрос о принятии или исправлении hook вынесен автору
+- [Phase 09]: [09-01] Автор: вариант A — один ship-PR #26 feat/hw6-production → main; согласие на push ветки для 09-01..09-09 без --force; required checks checks, db, e2e, защита с 0 одобрений включается в 09-03
 
 ### Roadmap Evolution
 
@@ -174,7 +176,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T19:21:41.743Z
-Stopped at: Phase 9 context gathered
-Resume file: .planning/phases/09-production-ready-kontur-kachestva-i-deploy/09-CONTEXT.md
+Last session: 2026-12-08T18:24:14.096Z
+Stopped at: Completed 09-01-PLAN.md
+Resume file: None
 Next: ДЗ-6, ветка `feat/hw6-production`: контекст фазы 9 записан (09-CONTEXT.md, D-01..D-18) — `/gsd-plan-phase 9`
