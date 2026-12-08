@@ -197,6 +197,12 @@ describe('.github/workflows/deploy.yml', () => {
     }
   });
 
+  it('runs the deploy job in the production environment', () => {
+    // Секреты DEPLOY_* живут в Environment production, куда пускают только ветку main:
+    // workflow из другой ветки их не получит (ревью PR #26)
+    expect(deploy).toMatch(/^ {4}environment: production$/m);
+  });
+
   it('reads the project path from the DEPLOY_PATH secret and grants a read-only token', () => {
     expect(deploy).toMatch(/^\s+DEPLOY_PATH: \$\{\{ secrets\.DEPLOY_PATH \}\}$/m);
     expect(deployTop('permissions')).toMatch(/^ {2}contents: read$/m);

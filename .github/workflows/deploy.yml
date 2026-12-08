@@ -22,6 +22,9 @@ jobs:
     name: deploy
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Секреты DEPLOY_* лежат в Environment production, куда пускают только ветку main:
+    # workflow из другой ветки их не получит (ревью PR #26)
+    environment: production
     # Значения только из секретов; в команды они попадают как переменные оболочки
     env:
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
