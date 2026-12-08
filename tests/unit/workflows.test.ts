@@ -53,6 +53,16 @@ describe('.github/workflows/ci.yml', () => {
     expect(jobs.map((line) => line.trim())).toEqual(['checks:', 'db:', 'e2e:']);
   });
 
+  it('runs prod npm audit with high threshold in checks job', () => {
+    const checks = jobBlock('checks');
+    const install = checks.indexOf('- run: npm ci');
+    const audit = checks.indexOf('npm audit --audit-level=high --omit=dev');
+    expect(install).toBeGreaterThan(-1);
+    expect(audit).toBeGreaterThan(install);
+    // Шаг аудита блокирующий: информационный режим прятал бы уязвимости prod
+    expect(checks).not.toContain('continue-on-error');
+  });
+
   it('grants a read-only token and cancels superseded runs of the same ref', () => {
     expect(topBlock('permissions')).toMatch(/^ {2}contents: read$/m);
     const concurrency = topBlock('concurrency');
