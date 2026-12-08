@@ -107,6 +107,8 @@ export function createApp({
   requestLog: writeRequestLog,
 }: AppDeps) {
   const app = express();
+  // Не раскрывать фреймворк в заголовке X-Powered-By (security-аудит, A05)
+  app.disable('x-powered-by');
   // Лог первым, до CORS и проверки Origin: иначе 403 и preflight в него не попадут
   if (writeRequestLog) app.use(requestLog(writeRequestLog, now));
   // CORS и проверка Origin — первыми, до express.json и authenticate: preflight не должен
