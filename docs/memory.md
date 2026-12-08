@@ -3,6 +3,16 @@
 Журнал сессий и шагов: что сделано, какие решения приняты, что дальше, на чём споткнулись.
 Новые записи — сверху. Формат записи: **Сделано / Решение / Дальше / Ловушки**.
 
+## 2026-12-08 — ДЗ-6: 09-02, readiness и JSON-лог запросов
+
+**Сделано.** `GET /api/health/ready`: 200 `{ status: 'ok' }` или 503 `{ code: 'DB_UNAVAILABLE' }` без текста исключения, `Cache-Control: no-store`, без cookie и Origin; строка в спеке API (20 маршрутов). `PostgresStorage.ping(timeoutMs = 2000)` — `select 1` в гонке с таймером; `buildApp` в режиме Postgres передаёт `readiness: () => storage.ping()`. `src/server/request-log.ts`: одна JSON-строка `{ time, method, path, status, durationMs, errorCode? }` на запрос в stdout, errorCode из `handleError`. Тесты: `health-ready` (unit 7, db 2), `request-log` (8).
+
+**Решение.** Проба передаётся отдельной функцией в `AppDeps`, интерфейс `Storage` не расширен. Docker healthcheck остаётся на `/api/health` (сбой базы не должен останавливать web через `depends_on`). Успешные `/api/health` и `/api/health/ready` в лог не пишутся (шум монитора), их отказы пишутся. В ответе ready нет версии и коммита. Лог без morgan и pino: своя middleware, белый список полей, query, заголовки, тела и IP не читаются; подключена первой, чтобы 403 от `originCheck` попадал в лог.
+
+**Дальше.** 09-03: автодеплой по SSH и защита `main`; readiness станет целью деплоя, монитор UptimeRobot (09-10) смотрит на ready.
+
+**Ловушки.** Docker не был запущен, `npm run test:db` локально не прогонялся: положительный путь ready на живой базе проверяет CI job `db`; сценарий недоступной базы подтверждён разовым скриптом (503, 23 мс). В `npm test` по-прежнему один известный красный тест `format-and-lint`. Мок `process.stdout.write` в тесте buildApp ставить после сборки приложения и снимать в `finally`, иначе пропадает вывод Vitest.
+
 ## 2026-12-08 — ДЗ-6: 09-01, CI в GitHub Actions и ship-PR
 
 **Сделано.** `.github/workflows/ci.yml`: три job'а `checks` (типы, ESLint, Prettier, unit), `db` (test:db на сервисе `postgres:17-alpine`) и `e2e` (Playwright против `npm run dev` на `library_test`), без секретов и фильтров путей (`c857c85`). Текстовый тест `tests/unit/workflows.test.ts` (10 тестов). Ветка опубликована, открыт ship-PR #26 `feat/hw6-production → main`, первый прогон — run 48128297267. Payload защиты `main` в `docs/branch-protection.json`, команды в `docs/branch-protection.md`.

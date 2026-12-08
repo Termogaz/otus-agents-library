@@ -17,6 +17,7 @@ import { corsMiddleware } from './cors.js';
 import { copiesField, fieldText } from './input-limits.js';
 import { originCheck } from './origin-check.js';
 import { httpErrorFromDatabase } from './postgres/pg-errors.js';
+import { requestLog } from './request-log.js';
 import { StorageError, type LibraryRepository } from './repository.js';
 import { SerialStorage, SYSTEM_LIBRARIAN, type RequestContext, type Storage } from './storage.js';
 
@@ -35,6 +36,9 @@ export type AppDeps = (
   ai?: AiDeps;
   // Проба готовности (режим Postgres: запрос к базе). Без неё — режим JSON: ready отвечает 200
   readiness?: () => Promise<void>;
+  // Приёмник строк лога запросов (одна JSON-строка на запрос). Без него лог выключен,
+  // чтобы тесты не засоряли вывод
+  requestLog?: (line: string) => void;
 };
 
 // Пределы полей общие с черновиком AI (input-limits.ts)
@@ -100,8 +104,11 @@ export function createApp({
   cors,
   ai,
   readiness,
+  requestLog: writeRequestLog,
 }: AppDeps) {
   const app = express();
+  // Лог первым, до CORS и проверки Origin: иначе 403 и preflight в него не попадут
+  if (writeRequestLog) app.use(requestLog(writeRequestLog, now));
   // CORS и проверка Origin — первыми, до express.json и authenticate: preflight не должен
   // получать 401, а запись с чужого сайта не должна доходить до разбора тела
   const allowedOrigins = cors?.allowedOrigins ?? new Set<string>();
@@ -321,7 +328,9 @@ export function createApp({
   });
 
   const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
+    // Код отказа кладётся в res.locals: из него requestLog берёт errorCode для строки лога
     if (error instanceof ApiError) {
+      res.locals['errorCode'] = error.code;
       res.status(error.status).json({ code: error.code, details: error.details });
       return;
     }
@@ -329,12 +338,14 @@ export function createApp({
     // поэтому 4xx с кодом из спеки и без записи в лог (иначе аноним забивал бы лог)
     const body = bodyParserError(error);
     if (body) {
+      res.locals['errorCode'] = body.code;
       res.status(body.status).json({ code: body.code });
       return;
     }
     // Ошибка БД: клиенту только код из спеки, подробности не отдаются
     const database = httpErrorFromDatabase(error);
     if (database) {
+      res.locals['errorCode'] = database.code;
       res.status(database.status).json({ code: database.code });
       return;
     }
@@ -342,6 +353,7 @@ export function createApp({
     console.error(error);
     // Сбой хранилища — вина сервера, поэтому 500, но с кодом: по нему видно, что чинить файл данных
     const code = error instanceof StorageError ? error.code : 'INTERNAL_ERROR';
+    res.locals['errorCode'] = code;
     res.status(500).json({ code });
   };
   app.use(handleError);
