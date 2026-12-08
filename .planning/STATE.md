@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 09
 current_phase_name: "Production Ready: контур качества и деплой"
 status: executing
-stopped_at: Completed 09-07-PLAN.md
-last_updated: "2026-12-08T20:42:34.991Z"
+stopped_at: Completed 09-08-PLAN.md
+last_updated: "2026-12-08T20:51:50.899Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 09 execution started
-state_head: d0ac883881e6364921825da6b9d44d367beff8d5
+state_head: b6e6fd5eeb087981b15d26133206ea6f1d235a6a
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 47
-  completed_plans: 40
+  completed_plans: 41
 milestone_name: "ДЗ-2: агентно-ориентированный пайплайн"
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-10-22)
 ## Current Position
 
 Phase: 09 (Production Ready: контур качества и деплой) — EXECUTING
-Plan: 8 of 10
+Plan: 9 of 10
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 09 execution started
 
@@ -99,6 +99,7 @@ Progress: [█████████░] 88% (фаза 7, 10/10)
 | Phase 09 P05 | 50 min | 3 tasks | 8 files |
 | Phase 09 P06 | 60 min | 3 tasks | 5 files |
 | Phase 09 P07 | 60 min | 3 tasks | 5 files |
+| Phase 09 P08 | 40 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -160,6 +161,8 @@ Recent decisions affecting current work:
 - [Phase 09]: [09-06] 15 новых тестов D-15 (срок через API, границы ввода, cookie, 5xx, 502 модели, гонка на пороге лимита), каждый показан красным временной мутацией в .local/red-09-06-*.txt; настоящих багов нет; матрица и покрытие до/после в docs/test-matrix.md, ветки вне категорий — с причиной
 
 - [Phase 09]: [09-07] Агентный e2e на проде: три сценария пройдены встроенным браузером, тексты совпали со спекой; вход вводил автор (D-17), снимки сделал автор системным инструментом; по варианту «A» тестовые книга и читатель «E2E-агент 2026-12-08 23:33» остаются на проде, выдача возвращена
+
+- [Phase 09]: [09-08] AI-ревью PR #26 на 7b20642: 0 Critical, 2 Warning, 10 Info; опубликовано вариантом «A»; исправлены environment: production у deploy, сборка в checks, имена тестов; 9 Info отклонены с причиной; Environment production с правилом main и перенос секретов — за автором
 ### Roadmap Evolution
 
 - Phase 6 added: Продуктовая аналитика и визуальная концепция
@@ -188,7 +191,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T20:42:34.635Z
-Stopped at: Completed 09-07-PLAN.md
+Last session: 2026-12-08T20:51:50.533Z
+Stopped at: Completed 09-08-PLAN.md
 Resume file: None
 Next: ДЗ-6, ветка `feat/hw6-production`: контекст фазы 9 записан (09-CONTEXT.md, D-01..D-18) — `/gsd-plan-phase 9`
