@@ -192,26 +192,50 @@
 
 ## Решения автора
 
-Ожидают ответа (09-04 Task 2).
+Ответ автора 2026-12-08 (09-04 Task 2), дословно:
+
+- Пакеты: «A: fix + shadcn в dev (Recommended)», то есть `npm audit fix` без `--force` и перенос `shadcn`
+  в `devDependencies` с точной версией. Применяется в 09-05.
+- Находки: исправить «A05: заголовки (рекоменд.)» — убрать `X-Powered-By` и версию nginx
+  (`server_tokens off`), добавить CSP, `frame-ancestors` / `X-Frame-Options` и `Referrer-Policy` в nginx.
+- Остальные находки (A02-1, A02-2, A04-1, A04-2, A06-1, A07-1, A07-2, A08-1, A08-2, A08-3, A09-1) автор
+  не отметил к исправлению: принятый риск для учебного проекта с одним автором и одним библиотекарем.
+  A06-1 закрывается заодно с переносом `shadcn` в 09-05.
 
 ## Исправления
 
-Пока нет (09-04 Task 3).
+| Находка                             | Исправление                                                                                                                                                                          | Тест (падал до правки)                                                       | Коммит    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | --------- |
+| A05-1 `X-Powered-By: Express`       | `app.disable('x-powered-by')` в `src/server/app.ts`                                                                                                                                  | `tests/unit/security-headers.test.ts` (2 теста)                              | `dae5d0e` |
+| A05-1 версия nginx в `Server`       | `server_tokens off;` в `docker/nginx.conf`                                                                                                                                           | `nginx-config` › hides the nginx version                                     | `24fa923` |
+| A05-2 нет CSP, XFO, Referrer-Policy | `Content-Security-Policy`, `X-Frame-Options DENY`, `Referrer-Policy strict-origin-when-cross-origin` на уровне server и в `/assets/` и `/` (там свои `add_header`, наследования нет) | `nginx-config` › adds frame and referrer protection wherever it adds headers | `24fa923` |
+
+CSP: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none';
+frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. В собранных HTML встроенных скриптов нет,
+поэтому `script-src 'self'` без исключений. Для стилей оставлен `'unsafe-inline'`: Radix (через
+`react-style-singleton`) вставляет `<style>` при блокировке прокрутки, а запрет сломал бы диалоги.
+Проверено в браузере на `dist/client` с этой политикой: `/`, `/v2/`, `/login/`, `/prototype/` рендерятся,
+шрифт IBM Plex Sans загружается, нарушений CSP в консоли нет, а вставленный встроенный скрипт блокируется
+(`script-src-elem`). На проде заголовки появятся после мерджа и автодеплоя.
+
+Принятый риск по решению автора: A02-1, A02-2, A04-1, A04-2, A07-1, A07-2, A08-1, A08-2, A08-3, A09-1.
+A06: обновление пакетов и перенос `shadcn` — 09-05.
 
 ## Сводка
 
-| Категория                     | Вердикт                                 | Critical | High | Medium | Low | Статус              |
-| ----------------------------- | --------------------------------------- | -------- | ---- | ------ | --- | ------------------- |
-| A01 Broken Access Control     | нет находок (принятый риск: RLS на GUC) | 0        | 0    | 0      | 0   | закрыто             |
-| A02 Cryptographic Failures    | принятый риск                           | 0        | 0    | 0      | 2   | ждёт решения автора |
-| A03 Injection                 | нет находок                             | 0        | 0    | 0      | 0   | закрыто             |
-| A04 Insecure Design           | находка                                 | 0        | 0    | 0      | 2   | ждёт решения автора |
-| A05 Security Misconfiguration | находка                                 | 0        | 0    | 0      | 2   | ждёт решения автора |
-| A06 Vulnerable Components     | находка (npm audit)                     | 1        | 1    | 0      | 1   | ждёт решения автора |
-| A07 Auth Failures             | находка                                 | 0        | 0    | 0      | 2   | ждёт решения автора |
-| A08 Integrity Failures        | находка                                 | 0        | 0    | 0      | 3   | ждёт решения автора |
-| A09 Logging/Monitoring        | находка                                 | 0        | 0    | 0      | 1   | ждёт решения автора |
-| A10 SSRF                      | нет находок                             | 0        | 0    | 0      | 0   | закрыто             |
+| Категория                     | Вердикт                                 | Critical | High | Medium | Low | Статус                           |
+| ----------------------------- | --------------------------------------- | -------- | ---- | ------ | --- | -------------------------------- |
+| A01 Broken Access Control     | нет находок (принятый риск: RLS на GUC) | 0        | 0    | 0      | 0   | закрыто                          |
+| A02 Cryptographic Failures    | принятый риск                           | 0        | 0    | 0      | 2   | принятый риск (автор)            |
+| A03 Injection                 | нет находок                             | 0        | 0    | 0      | 0   | закрыто                          |
+| A04 Insecure Design           | находка                                 | 0        | 0    | 0      | 2   | принятый риск (автор)            |
+| A05 Security Misconfiguration | находка                                 | 0        | 0    | 0      | 2   | исправлено (dae5d0e, 24fa923)    |
+| A06 Vulnerable Components     | находка (npm audit)                     | 1        | 1    | 0      | 1   | исправляется в 09-05 (вариант A) |
+| A07 Auth Failures             | находка                                 | 0        | 0    | 0      | 2   | принятый риск (автор)            |
+| A08 Integrity Failures        | находка                                 | 0        | 0    | 0      | 3   | принятый риск (автор)            |
+| A09 Logging/Monitoring        | находка                                 | 0        | 0    | 0      | 1   | принятый риск (автор)            |
+| A10 SSRF                      | нет находок                             | 0        | 0    | 0      | 0   | закрыто                          |
 
 Critical и High в коде приложения не найдены. Оба пункта Critical и High — уязвимости зависимостей из
 `npm audit`, они закрываются обновлением пакетов в 09-05.
