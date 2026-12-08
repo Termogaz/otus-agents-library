@@ -27,6 +27,27 @@ describe('docker/nginx.conf', () => {
     expect(limited).toContain(`return 429 '{"code":"TOO_MANY_ATTEMPTS"}';`);
   });
 
+  it('adds frame and referrer protection wherever it adds headers', () => {
+    // add_header наследуется из server, только если в location нет своих add_header
+    const server = conf.slice(conf.indexOf('server {'), conf.indexOf('  location '));
+    const headers = [...conf.matchAll(/^ {2}location (.+) \{$/gm)]
+      .map((match) => locationBlock(match[1] ?? ''))
+      .filter((block) => block.includes('add_header'));
+    expect(headers.length).toBeGreaterThanOrEqual(2);
+    for (const block of [server, ...headers]) {
+      expect(block).toContain('add_header X-Frame-Options DENY always;');
+      expect(block).toContain('add_header Referrer-Policy strict-origin-when-cross-origin always;');
+      expect(block).toMatch(
+        /add_header Content-Security-Policy "[^"]*frame-ancestors 'none'[^"]*" always;/,
+      );
+      expect(block).toMatch(/add_header Content-Security-Policy "[^"]*script-src 'self';/);
+    }
+  });
+
+  it('hides the nginx version', () => {
+    expect(conf).toMatch(/^ {2}server_tokens off;$/m);
+  });
+
   it('takes the client address from the HTTPS proxy only on private networks', () => {
     expect(conf).toContain('real_ip_header X-Forwarded-For;');
     expect(conf).toContain('set_real_ip_from 127.0.0.1;');
