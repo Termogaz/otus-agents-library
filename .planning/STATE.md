@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 09
 current_phase_name: "Production Ready: контур качества и деплой"
 status: executing
-stopped_at: Completed 09-06-PLAN.md
-last_updated: "2026-12-08T20:25:56.070Z"
+stopped_at: Completed 09-07-PLAN.md
+last_updated: "2026-12-08T20:42:34.991Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 09 execution started
-state_head: 054764582a97e3fd455e8f4dfc91026347944715
+state_head: d0ac883881e6364921825da6b9d44d367beff8d5
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 47
-  completed_plans: 39
+  completed_plans: 40
 milestone_name: "ДЗ-2: агентно-ориентированный пайплайн"
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-10-22)
 ## Current Position
 
 Phase: 09 (Production Ready: контур качества и деплой) — EXECUTING
-Plan: 7 of 10
+Plan: 8 of 10
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 09 execution started
 
@@ -98,6 +98,7 @@ Progress: [█████████░] 88% (фаза 7, 10/10)
 | Phase 09 P04 | 60 min | 3 tasks | 6 files |
 | Phase 09 P05 | 50 min | 3 tasks | 8 files |
 | Phase 09 P06 | 60 min | 3 tasks | 5 files |
+| Phase 09 P07 | 60 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -157,6 +158,8 @@ Recent decisions affecting current work:
 - [Phase 09]: [09-04] Автор: пакеты — вариант A (npm audit fix без --force, shadcn в devDependencies с точной версией) в 09-05; исправлен только A05 (X-Powered-By, server_tokens off, CSP, XFO, Referrer-Policy), остальные Low — принятый риск; CSP со style-src 'unsafe-inline' из-за <style> Radix, script-src 'self'
 - [Phase 09]: [09-05] Вариант A применён (audit fix без --force, shadcn 4.24.1 в dev), prod и dev 0 уязвимостей; блокирующий npm audit --omit=dev --audit-level=high в job checks; @vitest/coverage-v8 5.0.5 согласован автором, coverage и coverage:db без порога, reportOnFailure из-за известного красного теста hook
 - [Phase 09]: [09-06] 15 новых тестов D-15 (срок через API, границы ввода, cookie, 5xx, 502 модели, гонка на пороге лимита), каждый показан красным временной мутацией в .local/red-09-06-*.txt; настоящих багов нет; матрица и покрытие до/после в docs/test-matrix.md, ветки вне категорий — с причиной
+
+- [Phase 09]: [09-07] Агентный e2e на проде: три сценария пройдены встроенным браузером, тексты совпали со спекой; вход вводил автор (D-17), снимки сделал автор системным инструментом; по варианту «A» тестовые книга и читатель «E2E-агент 2026-12-08 23:33» остаются на проде, выдача возвращена
 ### Roadmap Evolution
 
 - Phase 6 added: Продуктовая аналитика и визуальная концепция
@@ -185,7 +188,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T20:25:55.697Z
-Stopped at: Completed 09-06-PLAN.md
+Last session: 2026-12-08T20:42:34.635Z
+Stopped at: Completed 09-07-PLAN.md
 Resume file: None
 Next: ДЗ-6, ветка `feat/hw6-production`: контекст фазы 9 записан (09-CONTEXT.md, D-01..D-18) — `/gsd-plan-phase 9`
