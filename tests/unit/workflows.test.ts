@@ -97,4 +97,22 @@ describe('.github/workflows/ci.yml', () => {
     expect(e2e).toMatch(/uses: actions\/upload-artifact@v\d+\n\s+if: failure\(\)/);
     expect(e2e).toContain('playwright-report/');
   });
+
+  it('requires exactly the ci job names in the branch protection payload', () => {
+    // Защита ссылается на имена check'ов: расхождение с job'ами навсегда блокирует мердж
+    const payload = JSON.parse(readFileSync('docs/branch-protection.json', 'utf8')) as {
+      required_status_checks: { strict: boolean; checks: { context: string }[] };
+      enforce_admins: boolean;
+      required_pull_request_reviews: { required_approving_review_count: number };
+    };
+    const contexts = payload.required_status_checks.checks.map((check) => check.context).sort();
+    const jobs = (topBlock('jobs').match(/^ {2}[\w-]+:$/gm) ?? [])
+      .map((line) => line.trim().slice(0, -1))
+      .sort();
+    expect(contexts).toEqual(jobs);
+    expect(payload.required_status_checks.strict).toBe(true);
+    expect(payload.enforce_admins).toBe(true);
+    // 0 одобрений: иначе автор не смерджит собственный PR, ревью даёт агент reviewer
+    expect(payload.required_pull_request_reviews.required_approving_review_count).toBe(0);
+  });
 });

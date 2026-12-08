@@ -3,6 +3,16 @@
 Журнал сессий и шагов: что сделано, какие решения приняты, что дальше, на чём споткнулись.
 Новые записи — сверху. Формат записи: **Сделано / Решение / Дальше / Ловушки**.
 
+## 2026-12-08 — ДЗ-6: 09-01, CI в GitHub Actions и ship-PR
+
+**Сделано.** `.github/workflows/ci.yml`: три job'а `checks` (типы, ESLint, Prettier, unit), `db` (test:db на сервисе `postgres:17-alpine`) и `e2e` (Playwright против `npm run dev` на `library_test`), без секретов и фильтров путей (`c857c85`). Текстовый тест `tests/unit/workflows.test.ts` (10 тестов). Ветка опубликована, открыт ship-PR #26 `feat/hw6-production → main`, первый прогон — run 48128297267. Payload защиты `main` в `docs/branch-protection.json`, команды в `docs/branch-protection.md`.
+
+**Решение.** Автор: вариант A — один ship-PR на всю фазу; согласие на push `feat/hw6-production` для планов 09-01..09-09, без `--force`, каждый push через запрос. Имена required checks: `checks`, `db`, `e2e` (тест сверяет их с job'ами). 0 одобрений в защите: автор один, ревью даёт агент reviewer. Auto-fix в приложении включён для PR #26.
+
+**Дальше.** 09-02: health/ready и JSON-лог запросов. Защита `main` включается в 09-03 после «да» автора.
+
+**Ловушки.** Hook `format-and-lint` на Windows по-прежнему падает с `ENOENT` — Prettier и ESLint запускать вручную через `npx`. `gh pr checks` возвращает код 8, пока есть pending: это не ошибка.
+
 ## 2026-12-08 — ДЗ-6: план фазы 9
 
 **Сделано.** `/gsd-plan-phase 9`: research (`09-RESEARCH.md`), карта образцов (`09-PATTERNS.md`), 10 планов 09-01..09-10 линейной цепочкой (волны 1–10), две итерации проверки, STATE и ROADMAP обновлены (`363a31a`). Все 8 требований HW6 и 18 решений D-01..D-18 покрыты.
