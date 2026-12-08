@@ -390,6 +390,93 @@ read -rs PW; printf '%s' "$PW" | docker compose --profile tools run --rm -T tool
   [`docs/memory.md`](docs/memory.md), запись 2026-11-22. Зелёный `check` в WSL-копии не проверялся.
 - Настоящие телефоны и браузеры, кроме Chromium, как и в модуле 4, не проверялись.
 
+## Модуль 6: Production Ready — контур качества и деплой
+
+Задание — [`docs/homework-6.md`](docs/homework-6.md). Работа сделана в ветке `feat/hw6-production` как
+[фаза 9](.planning/phases/09-production-ready-kontur-kachestva-i-deploy/): решения D-01…D-18 — в
+[`09-CONTEXT.md`](.planning/phases/09-production-ready-kontur-kachestva-i-deploy/09-CONTEXT.md), 10 планов с отчётами
+`09-NN-SUMMARY.md`. Все изменения фазы идут одним ship-PR:
+https://github.com/Termogaz/otus-agents-library/pull/26.
+
+Прод: https://otus-ai.silentharbor.ru/ (VPS, Docker Compose, Caddy с HTTPS). Проверка живости — `GET /api/health`,
+готовности с запросом к базе — `GET /api/health/ready`.
+
+| Пункт ДЗ           | Артефакты                                                                                                                                                                                                                                                                      | Команда проверки                                                                                                                                                    | Скриншоты                                                                                                                                                                | Ссылка                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| 1. AI-ревью PR     | агент только для чтения [`.claude/agents/reviewer.md`](.claude/agents/reviewer.md) и hook `reviewer-readonly`; ревью PR #26 на коммите `7b20642`: 0 Critical, 2 Warning, 10 Info; исправления `8690a8a`, `1d373ca`, `0751c20`, ответ с решением по каждой находке — в ленте PR | `npx vitest run tests/unit/workflows.test.ts` — тесты на исправления по ревью                                                                                       | —                                                                                                                                                                        | [ревью](https://github.com/Termogaz/otus-agents-library/pull/26#pullrequestreview-6249278567)  |
+| 2. Security-аудит  | [`docs/security-audit.md`](docs/security-audit.md): OWASP Top 10 2021 по коду, `npm audit`, секреты в истории git, заголовки прода; сводка — ниже                                                                                                                              | `npm audit --omit=dev --audit-level=high` (тот же шаг блокирует job `checks`); `npx vitest run tests/unit/security-headers.test.ts tests/unit/nginx-config.test.ts` | —                                                                                                                                                                        | —                                                                                              |
+| 3. Тест-сьют       | [`docs/test-matrix.md`](docs/test-matrix.md): матрица ошибочных путей и границ (срок, ввод, cookie, 5xx, отказ модели, гонка на пороге лимита), покрытие до и после                                                                                                            | `npm run coverage`, `npm run coverage:db` (нужен `npm run db:up`)                                                                                                   | —                                                                                                                                                                        | —                                                                                              |
+| 4. Агентный e2e    | [`docs/agent-e2e-protocol.md`](docs/agent-e2e-protocol.md): три сценария на проде во встроенном браузере агента — ошибочный вход, выдача и возврат, отказ «Нет свободных экземпляров»                                                                                          | протокол по шагам: ожидаемое и фактическое                                                                                                                          | [ошибка входа](docs/screenshots/hw6-agent-e2e-login-error.png), [выдача](docs/screenshots/hw6-agent-e2e-issued.png), [отказ](docs/screenshots/hw6-agent-e2e-refusal.png) | —                                                                                              |
+| 5. CI и блокировка | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (job `checks`, `db`, `e2e` на каждый PR), защита `main` — [`docs/branch-protection.md`](docs/branch-protection.md) и [`docs/branch-protection.json`](docs/branch-protection.json)                                       | `npx vitest run tests/unit/workflows.test.ts`; `gh api repos/Termogaz/otus-agents-library/branches/main/protection --jq '.required_status_checks.checks'`           | [зелёный пайплайн](docs/screenshots/hw6-ci-green.png), [мердж заблокирован](docs/screenshots/hw6-pr-blocked.png)                                                         | [прогоны ci](https://github.com/Termogaz/otus-agents-library/actions/workflows/ci.yml)         |
+| 6. Деплой и health | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) (после мерджа в `main`), `GET /api/health`, `GET /api/health/ready`, лог запросов JSON-строками — [`src/server/request-log.ts`](src/server/request-log.ts)                                                      | `curl -fsS https://otus-ai.silentharbor.ru/api/health/ready`; `npx vitest run tests/unit/request-log.test.ts`                                                       | прогон деплоя, ответ readiness и монитор — подраздел «Выкладка и мониторинг» добавляет PR после мерджа                                                                   | [прогоны deploy](https://github.com/Termogaz/otus-agents-library/actions/workflows/deploy.yml) |
+
+### Результаты аудита
+
+| Категория                     | Итог                                                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| A01 Broken Access Control     | нет находок                                                                                                       |
+| A02 Cryptographic Failures    | 2 Low, принятый риск                                                                                              |
+| A03 Injection                 | нет находок                                                                                                       |
+| A04 Insecure Design           | 2 Low, принятый риск                                                                                              |
+| A05 Security Misconfiguration | 2 Low, исправлено (`dae5d0e`, `24fa923`): `X-Powered-By`, версия nginx, CSP, `X-Frame-Options`, `Referrer-Policy` |
+| A06 Vulnerable Components     | 1 Critical, 1 High, 1 Low в зависимостях — исправлено (`b9243d6`)                                                 |
+| A07 Auth Failures             | 2 Low, принятый риск                                                                                              |
+| A08 Integrity Failures        | 3 Low, принятый риск; A08-2 (секреты деплоя без Environment) закрыт по ревью PR (`8690a8a`)                       |
+| A09 Logging/Monitoring        | 1 Low, принятый риск                                                                                              |
+| A10 SSRF                      | нет находок                                                                                                       |
+
+- `npm audit --omit=dev`: до — 6 уязвимостей (1 critical, 1 high, 4 moderate), после `npm audit fix` без `--force` — 0;
+  полный `npm audit` (с dev) — 0.
+- Секретов в git нет: рабочее дерево и вся история проверены по шаблонам ключей и токенов, ротация не нужна.
+- Заголовки: до исправления на проде не было CSP, `X-Frame-Options` и `Referrer-Policy`, виден `X-Powered-By: Express`
+  и версия nginx. Исправления в коде; на проде они появятся после мерджа и автодеплоя.
+
+### Покрытие
+
+`npm run coverage` и `npm run coverage:db`, охват `src/domain/**` и `src/server/**`, порога нет:
+
+| Прогон | Строки до → после | Ветки до → после |
+| ------ | ----------------- | ---------------- |
+| unit   | 68.06% → 69.25%   | 68.2% → 70.38%   |
+| db     | 72.4% → 72.4%     | 59.22% → 59.22%  |
+
+Каждый из 15 новых тестов сначала показан красным (временной мутацией кода), подробности — в
+[`docs/test-matrix.md`](docs/test-matrix.md).
+
+### Полный GSD-цикл
+
+- **Verify** — на коммите `2127548`, последовательно (одна база `library_test`):
+  - `npm run check`: typecheck, lint, format:check зелёные, `npm test` — 795 из 796 (красный только известный тест hook
+    на Windows, см. «Принятый риск»);
+  - `npm run test:db` — 113 из 113;
+  - `npm run test:e2e` (Playwright) — 90 из 90;
+  - агентный e2e на проде дополняет их (пункт 4).
+- **Ship** — PR #26 из `feat/hw6-production` в `main`. Пока идёт CI, мердж заблокирован (`mergeStateStatus: BLOCKED`,
+  [снимок](docs/screenshots/hw6-pr-blocked.png)); после зелёных `checks`, `db`, `e2e`
+  ([снимок](docs/screenshots/hw6-ci-green.png)) — `CLEAN`. Защита `main` с `enforce_admins`: обойти её не может и
+  администратор. Мердж делает автор, деплой идёт после мерджа.
+
+### Откат
+
+Revert коммита мерджа через PR, тот же автодеплой выкатывает прошлую версию — раздел «Откат деплоя» в
+[`docs/branch-protection.md`](docs/branch-protection.md).
+
+### Принятый риск (модуль 6)
+
+- **Находки аудита Low** A02-1, A02-2, A04-1, A04-2, A07-1, A07-2, A08-1, A08-3, A09-1 — решение автора: учебный проект
+  с одним библиотекарем ([`docs/security-audit.md`](docs/security-audit.md), «Решения автора»).
+- **Деплой под root по SSH.** Утечка ключа деплоя даёт root на сервере. Смягчение: отдельный ключ с `restrict`,
+  строгая проверка ключа хоста, секреты только в Environment `production`, куда пускают только `main`.
+- **`style-src 'unsafe-inline'` в CSP**: Radix вставляет `<style>` при открытии диалогов.
+- **`npm run check` на Windows красный на одном тесте** `format-and-lint hook script > formats edited file in place with exit code 0`
+  (как в модуле 5); в CI на ubuntu тот же набор зелёный.
+
+### Что не подтверждено
+
+- Заголовки безопасности, Environment `production` и автодеплой на проде проверяются после мерджа (09-10).
+- Тестовые книга и читатель «E2E-агент 2026-12-08 23:33» остались на проде: удалить запись с историей выдач нельзя
+  (`*_HAS_LOAN_HISTORY`).
+
 ## Что не воспроизводится из git
 
 Эти части среды живут вне репозитория или в `.gitignore`. После клонирования их нужно поставить
