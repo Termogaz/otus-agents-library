@@ -3,6 +3,16 @@
 Журнал сессий и шагов: что сделано, какие решения приняты, что дальше, на чём споткнулись.
 Новые записи — сверху. Формат записи: **Сделано / Решение / Дальше / Ловушки**.
 
+## 2026-12-08 — ДЗ-6: 09-05, зависимости, аудит в CI и покрытие
+
+**Сделано.** `npm audit fix` без `--force` и `shadcn` 4.24.1 в devDependencies (`b9243d6`): prod и dev — 0 уязвимостей. Блокирующий шаг CI «Аудит prod-зависимостей» в job `checks` с тестом в `workflows.test.ts` (`dcaf2de`); в `docs/security-audit.md` раздел «После исправления», A06 исправлен. `@vitest/coverage-v8@5.0.5` (согласовано автором), скрипты `coverage` и `coverage:db` без порога (`30681d8`). Покрытие «до», строки: unit 68.06% (domain 100%, server 91.4%, server/auth 64.2%, server/postgres 21%), db 72.4% (server/postgres 95.8%, server/auth 90.2%); server/cli 0% в обоих — CLI идёт дочерним процессом.
+
+**Решение.** `reportOnFailure: true` в настройке покрытия: иначе известный красный тест hook на Windows не даёт записать отчёт; код выхода не меняется.
+
+**Дальше.** 09-06.
+
+**Ловушки.** Отчёт db пишется в `coverage/db`, unit — в `coverage/`. Для `coverage:db` в Windows-копии нужен Docker Desktop именно в Windows: база, поднятая в WSL-копии, отсюда не видна (5432 закрыт, первый прогон дал пустой отчёт с «No test files found»).
+
 ## 2026-12-08 — ДЗ-6: 09-04, security-аудит (Task 1)
 
 **Сделано.** `docs/security-audit.md`: OWASP A01–A10 по отчёту агента `reviewer` (0 Critical, 0 High, 0 Medium, 13 Low в коде и конфигурации), `npm audit` prod (6: body-parser 2.3.0 high, cross-spawn 7.0.6 critical только на Windows, 4 moderate через CLI shadcn) и dev (14), пробный `npm audit fix` без `--force` (все исправления в пределах semver, lockfile не менялся), поиск секретов по дереву и 293 коммитам (ничего), заголовки прода (`X-Powered-By: Express`, версия nginx, нет HSTS, CSP, XFO, Referrer-Policy). Сырой вывод в `.local/audit/`.
