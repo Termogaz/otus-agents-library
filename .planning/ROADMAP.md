@@ -33,7 +33,7 @@
 - [ ] **Phase 6: Продуктовая аналитика и визуальная концепция** - аналоги, критика PRD, UX-паттерны, цвета, `DESIGN.md`, план без реализации
 - [x] **Phase 7: Быстрое прототипирование и сборка MVP** - второй вариант фронта на Tailwind и shadcn/ui: прототип `/prototype/`, MVP `/v2/`, Docker и nginx, хостинг (completed 2026-11-16)
 - [x] **Phase 8: Бэкенд на PostgreSQL с AI-агентом** - схема в `architecture.md`, БД и MCP, auth и RLS, API через TDD, фронт на живом API, README «Модуль 5» (completed 2026-11-22)
-- [ ] **Phase 9: Production Ready: контур качества и деплой** - AI-ревью PR, security-аудит, тесты error paths и границ, e2e агентом с браузером, CI с блокировкой мерджа, деплой с health check и мониторингом, README «Модуль 6»
+- [x] **Phase 9: Production Ready: контур качества и деплой** - AI-ревью PR, security-аудит, тесты error paths и границ, e2e агентом с браузером, CI с блокировкой мерджа, деплой с health check и мониторингом, README «Модуль 6» (completed 2026-12-09)
 
 ## Phase Details
 
@@ -217,7 +217,7 @@ Plans:
 | 6. Продуктовая аналитика и визуальная концепция | 0/4 | Planned | - |
 | 7. Быстрое прототипирование и сборка MVP | 10/10 | Complete    | 2026-11-16 |
 | 8. Бэкенд на PostgreSQL с AI-агентом | 14/14 | Complete    | 2026-11-22 |
-| 9. Production Ready: контур качества и деплой | 10/10 | In Progress | - |
+| 9. Production Ready: контур качества и деплой | 10/10 | Complete    | 2026-12-09 |
 
 ### Phase 8: Бэкенд на PostgreSQL с AI-агентом
 
@@ -274,7 +274,7 @@ Plans:
 **Goal:** ДЗ-6 (`docs/homework-6.md`): провести проект через полный контур качества и вывести в production — независимое AI-ревью хотя бы одного PR, security-аудит (OWASP-проверка кода, `npm audit`, секреты), тест-сьют с покрытием error paths и границ, e2e-прогон агентом с браузером по 2–3 ключевым сценариям, CI в GitHub Actions на каждый PR с блокировкой мерджа при падении, деплой на VPS с health check и мониторингом; README «Модуль 6» со ссылкой на прод, снимком зелёного пайплайна и итогами аудита. Фича идёт через полный GSD-цикл: verify — тест-сьют и e2e, ship — PR с мерджем, заблокированным до зелёного CI. Развилки (способ AI-ревью, мониторинг, CD, защита `main`, новые пакеты) согласуются с автором до реализации
 **Requirements**: HW6-1..HW6-6 — пункты 1–6 `docs/homework-6.md`; HW6-README — README (прод, пайплайн, аудит); HW6-GSD — критерий оценки (verify и ship с заблокированным мерджем)
 **Depends on:** Phase 8
-**Plans:** 10/10 plans executed
+**Plans:** 10/10 plans complete
 
 Plans:
 **Wave 1**
