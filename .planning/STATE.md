@@ -1,20 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 6
-current_phase_name: Продуктовая аналитика и визуальная концепция
+current_phase: 09
+current_phase_name: "Production Ready: контур качества и деплой"
 status: executing
-stopped_at: Phase 07 complete, ready to execute Phase 6
-last_updated: "2026-11-16T17:20:24.250Z"
-last_activity: 2026-11-16
-last_activity_desc: Phase 07 complete, transitioned to Phase 6
-state_head: e1f4456ebecf9679ef6e1482eaab663c1470281f
+stopped_at: Completed 09-08-PLAN.md
+last_updated: "2026-12-08T20:51:50.899Z"
+last_activity: 2026-12-08
+last_activity_desc: Phase 09 execution started
+state_head: b6e6fd5eeb087981b15d26133206ea6f1d235a6a
 progress:
-  total_phases: 7
-  completed_phases: 6
-  total_plans: 23
-  completed_plans: 19
-  percent: 86
+  total_phases: 9
+  completed_phases: 7
+  total_plans: 47
+  completed_plans: 41
 milestone_name: "ДЗ-2: агентно-ориентированный пайплайн"
 ---
 
@@ -25,21 +24,21 @@ milestone_name: "ДЗ-2: агентно-ориентированный пайп�
 See: .planning/PROJECT.md (updated 2026-10-22)
 
 **Core value:** Проверяющий по README и репозиторию видит, что каждый пункт текущего ДЗ выполнен и воспроизводим: настройка есть в git, есть доказательство работы (команда, скриншот, коммит).
-**Current focus:** ДЗ-4 — быстрое прототипирование и сборка MVP, фаза 7, ветка `feat/mvp-prototype`
+**Current focus:** Phase 09 — Production Ready: контур качества и деплой
 
 ## Current Position
 
-Phase: 07 (Быстрое прототипирование и сборка MVP) — COMPLETE (GSD перевёл указатель на фазу 6; она по замыслу ДЗ-3 только план, без исполнения)
-Plan: 10 of 10
-Status: Phase 7 complete, verification passed (override SC-6: хостинг Play2Go)
-Last activity: 2026-11-16 — Phase 07 complete, transitioned to Phase 6
+Phase: 09 (Production Ready: контур качества и деплой) — EXECUTING
+Plan: 9 of 10
+Status: Ready to execute
+Last activity: 2026-12-08 — Phase 09 execution started
 
-Progress: [██████████] 100% (фаза 7, 10/10)
+Progress: [█████████░] 88% (фаза 7, 10/10)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 19
+- Total plans completed: 33
 - Average duration: -
 - Total execution time: -
 
@@ -49,6 +48,7 @@ Progress: [██████████] 100% (фаза 7, 10/10)
 |-------|-------|-------|----------|
 | 01 | 9 | - | - |
 | 07 | 10 | - | - |
+| 8 | 14 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -78,6 +78,28 @@ Progress: [██████████] 100% (фаза 7, 10/10)
 | Phase 07 P07 | 25 min | 3 tasks | 14 files |
 | Phase 07 P08 | 20 min | 3 tasks | 9 files |
 | Phase 07 P09 | 15 min | 3 tasks | 4 files |
+| Phase 08 P01 | 35min | 3 tasks | 5 files |
+| Phase 08 P02 | 30 min | 3 tasks | 9 files |
+| Phase 08 P03 | 25 min | 3 tasks | 11 files |
+| Phase 08 P04 | 20 min | 3 tasks | 12 files |
+| Phase 08 P05 | 15 min | 3 tasks | 8 files |
+| Phase 08 P06 | 20 min | 3 tasks | 9 files |
+| Phase 08 P07 | 25 min | 3 tasks | 13 files |
+| Phase 08 P08 | 35 min | 3 tasks | 7 files |
+| Phase 08 P09 | 13 min | 3 tasks | 14 files |
+| Phase 08 P10 | 40 min | 3 tasks | 13 files |
+| Phase 08 P11 | 30 min | 3 tasks | 11 files |
+| Phase 08 P12 | 40 min | 3 tasks | 17 files |
+| Phase 08 P13 | ~1 h | 3 tasks | 3 files |
+| Phase 08 P14 | 60 min | 3 tasks | 7 files |
+| Phase 09 P01 | 30 min | 3 tasks | 5 files |
+| Phase 09 P02 | 25 min | 3 tasks | 10 files |
+| Phase 09 P03 | 40 min | 3 tasks | 6 files |
+| Phase 09 P04 | 60 min | 3 tasks | 6 files |
+| Phase 09 P05 | 50 min | 3 tasks | 8 files |
+| Phase 09 P06 | 60 min | 3 tasks | 5 files |
+| Phase 09 P07 | 60 min | 3 tasks | 5 files |
+| Phase 09 P08 | 40 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -113,11 +135,40 @@ Recent decisions affecting current work:
 - [Phase 07]: [07-09] Хостинг выбран автором: собственный VPS с Docker Compose и Caddy (HTTPS, reverse_proxy на 127.0.0.1:8080) вместо Vercel и TimeWeb Cloud; в README принятый риск: MVP пишет в файл на томе (D-14)
 - [Phase 07]: [07-09] Один домен https://otus-ai.silentharbor.ru/ для /, /v2/, /prototype/; VITE_APP_ORIGIN не задаётся; чек-лист D-13 на публичном адресе с E2E_REAL_FONT=1: 5 passed
 - [Phase 07]: [07-09] 21st.dev в README: только просмотренные образцы, код не брался (DESIGN.md «Откуда взято»)
+- [Phase 08]: [08-01] Спека API: 19 маршрутов (порог теста >= 19), STORAGE_ERROR сохранён для режима JSON
+- [Phase 08]: [08-01] schema_migrations.version integer по плану (RESEARCH предлагал text); 08-03 следует плану
+- [Phase 08]: [08-01] Спека API и раздел Схема данных закоммичены до кода маршрутов; Docker 29.9.3 и файл окружения подтверждены автором
+- [Phase 08]: [08-02] library_api включена в library_owner (grant) для set role в пробах RLS; healthcheck postgres через TCP; имя файла окружения только в LOCAL_ENV_FILE; MCP работает через host.docker.internal без запасного --network
+- [Phase 08]: [08-03] Автор выбрал вариант B: npm run check включает test:db (нужен запущенный Docker); AGENTS.md обновлён с согласия автора
+- [Phase 08]: [08-04] AppDeps принимает ровно одно из repo (SerialStorage) или storage; контекст запроса пока SYSTEM_LIBRARIAN; в production без STORAGE=postgres сервер не стартует, образ api до 08-13 не запускать
+- [Phase 08]: [08-05] Выдача блокирует книгу, затем читателя (for update), возврат — строку выдачи; тест гонки ждёт двух ожидающих транзакций через pg_stat_activity без пауз; каталог берёт число активных выдач (availableCopiesFromCount, activeLoanCounts)
+- [Phase 08]: [08-06] Удаление с историей выдач: RESTRICT плюс 409 *_HAS_LOAN_HISTORY, без каскада (подтверждено автором 2026-11-22); available в GET и PATCH книги по activeLoanCounts
+- [Phase 08]: [08-07] Вход: scrypt, httpOnly cookie library_session, в БД sha256 токена; сессия и пароль только через SECURITY DEFINER auth_*; LoginLimiter 5 неудач за 15 минут по логину; при включённом входе contextOf без контекста даёт 401; create-user читает пароль из stdin
+- [Phase 08]: [08-08] RLS: FORCE на books, readers, loans, users; политики владельца только на чтение под definer-функции; requireRole по колонке «Роли» спеки; 12 проб через Postgres MCP, автор подтвердил («пробы ok»)
+- [Phase 08]: [08-09] CORS своей middleware без пакета cors, originCheck 403 ORIGIN_NOT_ALLOWED; список origin в конфиге только вида схема://хост[:порт]; TRUST_PROXY по умолчанию 0 (на VPS 1 задаёт 08-13)
+- [Phase 08]: [08-09] Сокращённый proxy Vite включает changeOrigin: true и ломал проверку Origin; в vite.config.ts явно changeOrigin: false (e2e 66 passed). db:import идемпотентен (ON CONFLICT DO NOTHING), на dev-базе перенесено 51 книга, 43 читателя, 41 выдача
+- [Phase 08]: [08-10] e2e идут через setup-проект и storageState на Postgres (library_test), global-setup очищает только базу с суффиксом _test; /login/ — четвёртый вход Vite, тексты ошибок входа по колонке «Текст в UI» спеки, safeNext пропускает только путь своего сайта
+- [Phase 08]: [08-11] SessionBar стоит после содержимого /v2/: первый Tab должен попадать в выбор книги (существующий v2-layout.spec); для четырёх кодов старого клиента побеждает карта src/client/api.ts, тексты колонки «Текст в UI» спеки приведены к ней
+- [Phase 08]: [08-12] Автор (Open Question 1): модель DeepSeek по умолчанию deepseek-flash, имя в DEEPSEEK_MODEL; квота AI в ai_usage (FORCE RLS), вызов модели вне транзакции, итог черновика общим Outcome App (place draft); живая проверка с ключом за автором
+- [Phase 08]: [08-13] Автор (Open Question 5): вариант A, на VPS импортирован library.json с тома целиком; compose: api на library_api, tools с профилем и томом JSON только на чтение; чек-лист D-13 на публичном адресе 7 passed (2 setup + 5); нет CLI смены пароля — обход: удалить пользователя и повторить create-user (пробел для README 08-14)
+- [Phase 08]: [08-14] Снимок AI в README подписан как сделанный с подменённым ответом модели, живая проверка DeepSeek не заявлена; в README и журнале нет логинов и значений секретов
+- [Phase 08]: [08-14] Принятое отклонение: npm run check на Windows 705/706, красный только известный тест hook format-and-lint (вне фазы); вопрос о принятии или исправлении hook вынесен автору
+- [Phase 09]: [09-01] Автор: вариант A — один ship-PR #26 feat/hw6-production → main; согласие на push ветки для 09-01..09-09 без --force; required checks checks, db, e2e, защита с 0 одобрений включается в 09-03
+- [Phase 09]: [09-02] Docker healthcheck остаётся на /api/health; ready без версии и коммита, проба через AppDeps.readiness; успешные health-запросы в лог не пишутся; requestLog первым middleware, errorCode из handleError
+- [Phase 09]: [09-03] Деплой на VPS под root (решение автора, проект тестовый); риск утечки DEPLOY_SSH_KEY принят, смягчение: отдельный ключ с restrict, StrictHostKeyChecking=yes, known_hosts из секрета; защита main включена (checks, db, e2e, strict, enforce_admins, 0 одобрений), у compose добавлен restart: unless-stopped
+- [Phase 09]: [09-04] Автор: пакеты — вариант A (npm audit fix без --force, shadcn в devDependencies с точной версией) в 09-05; исправлен только A05 (X-Powered-By, server_tokens off, CSP, XFO, Referrer-Policy), остальные Low — принятый риск; CSP со style-src 'unsafe-inline' из-за <style> Radix, script-src 'self'
+- [Phase 09]: [09-05] Вариант A применён (audit fix без --force, shadcn 4.24.1 в dev), prod и dev 0 уязвимостей; блокирующий npm audit --omit=dev --audit-level=high в job checks; @vitest/coverage-v8 5.0.5 согласован автором, coverage и coverage:db без порога, reportOnFailure из-за известного красного теста hook
+- [Phase 09]: [09-06] 15 новых тестов D-15 (срок через API, границы ввода, cookie, 5xx, 502 модели, гонка на пороге лимита), каждый показан красным временной мутацией в .local/red-09-06-*.txt; настоящих багов нет; матрица и покрытие до/после в docs/test-matrix.md, ветки вне категорий — с причиной
 
+- [Phase 09]: [09-07] Агентный e2e на проде: три сценария пройдены встроенным браузером, тексты совпали со спекой; вход вводил автор (D-17), снимки сделал автор системным инструментом; по варианту «A» тестовые книга и читатель «E2E-агент 2026-12-08 23:33» остаются на проде, выдача возвращена
+
+- [Phase 09]: [09-08] AI-ревью PR #26 на 7b20642: 0 Critical, 2 Warning, 10 Info; опубликовано вариантом «A»; исправлены environment: production у deploy, сборка в checks, имена тестов; 9 Info отклонены с причиной; Environment production с правилом main и перенос секретов — за автором
 ### Roadmap Evolution
 
 - Phase 6 added: Продуктовая аналитика и визуальная концепция
 - Phase 7 added: Быстрое прототипирование и сборка MVP
+- Phase 8 added: Бэкенд на PostgreSQL с AI-агентом (ДЗ-5, `docs/homework-5.md`)
+- Phase 9 added: Production Ready: контур качества и деплой (ДЗ-6, `docs/homework-6.md`), ветка `feat/hw6-production`
 
 ### Pending Todos
 
@@ -140,7 +191,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-16T17:03:10.647Z
-Stopped at: Phase 07 complete, ready to execute Phase 6
+Last session: 2026-12-08T20:51:50.533Z
+Stopped at: Completed 09-08-PLAN.md
 Resume file: None
-Next: ДЗ-4, ветка `feat/mvp-prototype`: фаза 7 завершена и проверена — push и PR в `main` с подтверждения автора
+Next: ДЗ-6, ветка `feat/hw6-production`: контекст фазы 9 записан (09-CONTEXT.md, D-01..D-18) — `/gsd-plan-phase 9`

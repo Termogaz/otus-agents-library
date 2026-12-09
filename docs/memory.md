@@ -3,6 +3,126 @@
 Журнал сессий и шагов: что сделано, какие решения приняты, что дальше, на чём споткнулись.
 Новые записи — сверху. Формат записи: **Сделано / Решение / Дальше / Ловушки**.
 
+## 2026-12-09 — ДЗ-6: 09-09, README и снимки для сдачи
+
+**Сделано.** Проверка на `2127548`: `npm run check` 795/796 (известный тест hook), `test:db` 113/113, `test:e2e` 90 passed. В README раздел «Модуль 6: Production Ready» (`4438256`). Снимки `docs/screenshots/hw6-ci-green.png` (ci #20 на `4438256`, три задания зелёные) и `hw6-pr-blocked.png` (слияние заблокировано обязательными проверками). Ответ на AI-ревью опубликован комментарием в PR #26 («да» автора).
+
+**Решение.** Секреты `DEPLOY_*` перенесены в Environment `production` (правило «только `main`»), на уровне репозитория удалены; `docs/branch-protection.md` обновлён. Снимки страниц GitHub делает автор: встроенный браузер их не сохраняет.
+
+**Дальше.** Автор сливает PR #26; затем 09-10: деплой из `main`, UptimeRobot, чек-лист D-13 на проде.
+
+**Ловушки.** Отменённые запуски `ci` (concurrency cancel-in-progress) GitHub показывает красным крестом у коммита — это не падение. После проверки CLEAN в ветку ничего не пушить.
+
+## 2026-12-08 — ДЗ-6: 09-08, AI-ревью PR #26
+
+**Сделано.** Агент `reviewer` проверил diff PR #26 на коммите `7b20642`: Critical нет, 2 Warning, 10 Info. Отчёт опубликован ревью-комментарием (вариант «A» автора): https://github.com/Termogaz/otus-agents-library/pull/26#pullrequestreview-6249278567. Исправлено: деплой в Environment `production` (`8690a8a`), сборка клиента и сервера в job `checks` (`1d373ca`), имена двух тестов отказа модели (`0751c20`). Красные прогоны — `.local/red-09-08-*.txt`.
+
+**Решение.** Решения по находкам согласованы с автором: два Warning и одно Info исправлены, остальные Info отклонены с причиной. Таблица ответа — `.local/review/pr-26-reply.md`, в PR её публикует 09-09. Ограничение ключа через `command=` на сервере — принятый риск.
+
+**Дальше.** Автору: создать в GitHub Environment `production` с правилом «только `main`» и перенести туда секреты `DEPLOY_*`. Затем 09-09.
+
+**Ловушки.** `npm run check` останавливается на известном красном тесте hook на Windows и не доходит до `test:db`: тесты БД запускать отдельно (113 passed). `gh pr view --json headRefOid` сразу после push может вернуть старый SHA.
+
+## 2026-12-08 — ДЗ-6: 09-07, агентный e2e на проде
+
+**Сделано.** Во встроенном браузере на https://otus-ai.silentharbor.ru/ пройдены три сценария: ошибочный вход, выдача и возврат, отказ «Нет свободных экземпляров». Тексты совпали со спекой дословно. Протокол в `docs/agent-e2e-protocol.md`, три снимка `docs/screenshots/hw6-agent-e2e-*.png`.
+
+**Решение.** Логин вводил только автор (D-17). Тестовые записи по варианту «A» автора: книга и читатель «E2E-агент 2026-12-08 23:33» остались на проде, выдача возвращена. Удалить их нельзя: `*_HAS_LOAN_HISTORY`.
+
+**Дальше.** SUMMARY 09-07, затем 09-08.
+
+**Ловушки.** Панель браузера не сохраняет снимки в файл: автор снимает системным инструментом (`Pictures\Screenshots`), агент копирует. Выпадающие списки формы выдачи — нативный `<select>`, клик его не открывает, значение ставится через `form_input`. Клик по ref иногда промахивается, надёжнее координаты со снимка. ISBN в форме книги обязательный.
+
+## 2026-12-08 — ДЗ-6: 09-06, граничные случаи и матрица тестов
+
+**Сделано.** В `api.test.ts` два теста срока: возврат ровно в `dueAt` и просрочка через 1 мс (`e58ad41`). В новом `api-boundaries.test.ts` 12 тестов (`4f2a5ee`): длина и пробелы полей, 0 и максимум экземпляров, пустые фильтры, cookie, ответ 500 без текста ошибки и пути файла, ответ 502 модели. В `tests/db/api-loans.test.ts` гонка двух выдач на пороге лимита читателя. Матрица и покрытие «до/после» — в `docs/test-matrix.md`. Покрытие unit по строкам 68.06% → 69.25%, прогон db не изменился.
+
+**Решение.** Тест, прошедший сразу, доказан временной мутацией. Прогон одного теста пишется в `.local/red-09-06-<имя>.txt`, затем `git checkout -- <файл>`. Всего 15 файлов. Настоящих багов не найдено. Мутация гонки дала `[201, 201]`: без `for update` на читателе он получает четвёртую книгу.
+
+**Дальше.** 09-07.
+
+**Ловушки.** Многострочные мутации через python с `\n` в аргументах bash не совпадали с текстом — работают построчные `sed -i 'Nd'` и `sed -i 'Ns/…/…/'` по номеру строки. Для гонки нужны разные книги: иначе запросы ждут блокировку книги, а не читателя.
+
+## 2026-12-08 — ДЗ-6: 09-05, зависимости, аудит в CI и покрытие
+
+**Сделано.** `npm audit fix` без `--force` и `shadcn` 4.24.1 в devDependencies (`b9243d6`): prod и dev — 0 уязвимостей. Блокирующий шаг CI «Аудит prod-зависимостей» в job `checks` с тестом в `workflows.test.ts` (`dcaf2de`); в `docs/security-audit.md` раздел «После исправления», A06 исправлен. `@vitest/coverage-v8@5.0.5` (согласовано автором), скрипты `coverage` и `coverage:db` без порога (`30681d8`). Покрытие «до», строки: unit 68.06% (domain 100%, server 91.4%, server/auth 64.2%, server/postgres 21%), db 72.4% (server/postgres 95.8%, server/auth 90.2%); server/cli 0% в обоих — CLI идёт дочерним процессом.
+
+**Решение.** `reportOnFailure: true` в настройке покрытия: иначе известный красный тест hook на Windows не даёт записать отчёт; код выхода не меняется.
+
+**Дальше.** 09-06.
+
+**Ловушки.** Отчёт db пишется в `coverage/db`, unit — в `coverage/`. Для `coverage:db` в Windows-копии нужен Docker Desktop именно в Windows: база, поднятая в WSL-копии, отсюда не видна (5432 закрыт, первый прогон дал пустой отчёт с «No test files found»).
+
+## 2026-12-08 — ДЗ-6: 09-04, security-аудит (Task 1)
+
+**Сделано.** `docs/security-audit.md`: OWASP A01–A10 по отчёту агента `reviewer` (0 Critical, 0 High, 0 Medium, 13 Low в коде и конфигурации), `npm audit` prod (6: body-parser 2.3.0 high, cross-spawn 7.0.6 critical только на Windows, 4 moderate через CLI shadcn) и dev (14), пробный `npm audit fix` без `--force` (все исправления в пределах semver, lockfile не менялся), поиск секретов по дереву и 293 коммитам (ничего), заголовки прода (`X-Powered-By: Express`, версия nginx, нет HSTS, CSP, XFO, Referrer-Policy). Сырой вывод в `.local/audit/`.
+
+**Решение.** A07 (лимитер без сведения IPv6 к /64) понижен до Low: у домена нет AAAA-записи. Critical и High только в зависимостях, они уходят в 09-05.
+
+**Дальше.** Выполнено в той же сессии. Автор выбрал пакеты по варианту A (применяются в 09-05) и «исправить» для A05, остальное ушло в принятый риск. По TDD сделано: `app.disable('x-powered-by')`, а в nginx `server_tokens off`, CSP, XFO и Referrer-Policy (`dae5d0e`, `24fa923`). CSP проверен в браузере на `dist/client`. Следующий шаг — 09-05.
+
+**Ловушки.** Hook protect-files отклоняет команду, где подстановка переменной стоит рядом с именем файла окружения: шаблоны поиска секретов писать литералом. `shadcn` в `dependencies` попадает в образ api через `npm ci --omit=dev`, хотя в рантайме не нужен.
+
+## 2026-12-08 — ДЗ-6: 09-03, автодеплой по SSH и защита main
+
+**Сделано.** `.github/workflows/deploy.yml` (push в `main` и `workflow_dispatch`, concurrency `deploy` без отмены, строгий ключ хоста, секреты только через env, `git pull --ff-only` → миграции → `up -d --build --wait` → проверка `/api/health/ready` с повторами), 7 тестов в `tests/unit/workflows.test.ts` (`af277a2`). Автор подготовил VPS (клон, отдельный ключ `library_deploy`) и завёл пять секретов `DEPLOY_*`; строгий ssh с этим ключом проверен. Защита `main` включена `gh api -X PUT` после «да» автора: checks `checks`, `db`, `e2e`, strict, enforce_admins, 0 одобрений, без force push и удаления; GET совпал с `docs/branch-protection.json`. В `docker-compose.yml` добавлен `restart: unless-stopped` для postgres, api, web (`5d98b62`, тест `compose-config`).
+
+**Решение.** Пользователь деплоя — root (автор: проект тестовый); принятый риск — утечка `DEPLOY_SSH_KEY` даёт root на VPS, смягчение: отдельный ключ с `restrict`, `StrictHostKeyChecking=yes`, known_hosts из секрета. Рекомендованный отдельный пользователь в группе docker отклонён. Миграции идут до перезапуска api новым кодом; откат — `git revert -m 1` через PR, путь записан в `docs/branch-protection.md`. Первый деплой случится только после мерджа ship-PR.
+
+**Дальше.** 09-04: аудит безопасности по OWASP и `npm audit`.
+
+**Ловушки.** На Windows `ssh-keyscan` падает с `choose_kex: unsupported KEX method sntrup761x25519-sha512@openssh.com` (OpenSSH 10.2 на VPS): строку known_hosts собрали из `/etc/ssh/ssh_host_ed25519_key.pub` на сервере по доверенной ssh-сессии и сверили отпечатки. `gh secret set` вне каталога репозитория ставит секрет не туда: указывать `-R Termogaz/otus-agents-library`. На VPS у compose не было restart policy, после перезагрузки сервера прод отвечал 502, пока автор не выполнил `docker compose up -d --wait` и `docker update --restart unless-stopped`. `workflow_dispatch` работает только для workflow из ветки по умолчанию.
+
+## 2026-12-08 — ДЗ-6: 09-02, readiness и JSON-лог запросов
+
+**Сделано.** `GET /api/health/ready`: 200 `{ status: 'ok' }` или 503 `{ code: 'DB_UNAVAILABLE' }` без текста исключения, `Cache-Control: no-store`, без cookie и Origin; строка в спеке API (20 маршрутов). `PostgresStorage.ping(timeoutMs = 2000)` — `select 1` в гонке с таймером; `buildApp` в режиме Postgres передаёт `readiness: () => storage.ping()`. `src/server/request-log.ts`: одна JSON-строка `{ time, method, path, status, durationMs, errorCode? }` на запрос в stdout, errorCode из `handleError`. Тесты: `health-ready` (unit 7, db 2), `request-log` (8).
+
+**Решение.** Проба передаётся отдельной функцией в `AppDeps`, интерфейс `Storage` не расширен. Docker healthcheck остаётся на `/api/health` (сбой базы не должен останавливать web через `depends_on`). Успешные `/api/health` и `/api/health/ready` в лог не пишутся (шум монитора), их отказы пишутся. В ответе ready нет версии и коммита. Лог без morgan и pino: своя middleware, белый список полей, query, заголовки, тела и IP не читаются; подключена первой, чтобы 403 от `originCheck` попадал в лог.
+
+**Дальше.** 09-03: автодеплой по SSH и защита `main`; readiness станет целью деплоя, монитор UptimeRobot (09-10) смотрит на ready.
+
+**Ловушки.** Docker не был запущен, `npm run test:db` локально не прогонялся: положительный путь ready на живой базе проверяет CI job `db`; сценарий недоступной базы подтверждён разовым скриптом (503, 23 мс). В `npm test` по-прежнему один известный красный тест `format-and-lint`. Мок `process.stdout.write` в тесте buildApp ставить после сборки приложения и снимать в `finally`, иначе пропадает вывод Vitest.
+
+## 2026-12-08 — ДЗ-6: 09-01, CI в GitHub Actions и ship-PR
+
+**Сделано.** `.github/workflows/ci.yml`: три job'а `checks` (типы, ESLint, Prettier, unit), `db` (test:db на сервисе `postgres:17-alpine`) и `e2e` (Playwright против `npm run dev` на `library_test`), без секретов и фильтров путей (`c857c85`). Текстовый тест `tests/unit/workflows.test.ts` (10 тестов). Ветка опубликована, открыт ship-PR #26 `feat/hw6-production → main`, первый прогон — run 48128297267. Payload защиты `main` в `docs/branch-protection.json`, команды в `docs/branch-protection.md`.
+
+**Решение.** Автор: вариант A — один ship-PR на всю фазу; согласие на push `feat/hw6-production` для планов 09-01..09-09, без `--force`, каждый push через запрос. Имена required checks: `checks`, `db`, `e2e` (тест сверяет их с job'ами). 0 одобрений в защите: автор один, ревью даёт агент reviewer. Auto-fix в приложении включён для PR #26.
+
+**Дальше.** 09-02: health/ready и JSON-лог запросов. Защита `main` включается в 09-03 после «да» автора.
+
+**Ловушки.** Hook `format-and-lint` на Windows по-прежнему падает с `ENOENT` — Prettier и ESLint запускать вручную через `npx`. `gh pr checks` возвращает код 8, пока есть pending: это не ошибка.
+
+## 2026-12-08 — ДЗ-6: план фазы 9
+
+**Сделано.** `/gsd-plan-phase 9`: research (`09-RESEARCH.md`), карта образцов (`09-PATTERNS.md`), 10 планов 09-01..09-10 линейной цепочкой (волны 1–10), две итерации проверки, STATE и ROADMAP обновлены (`363a31a`). Все 8 требований HW6 и 18 решений D-01..D-18 покрыты.
+
+**Решение.** Порядок: CI → health/лог → автодеплой и защита `main` → аудит → зависимости и coverage → тесты границ → агентный e2e → AI-ревью → verify и README → деплой и UptimeRobot. Согласие на push — одно на фазу (09-01 Task 2): только `feat/hw6-production`, без `--force`, каждый push через запрос; PR, комментарии и защита ветки — отдельные checkpoint'ы. TDD в 09-06: красный прогон показывается временной мутацией кода, вывод в `.local/red-09-06-*.txt`, мутация не коммитится. Ответ на ревью — `.local/review/pr-N-reply.md`, вне git. D-17: удалить тестовые записи на проде нельзя (нет UI удаления, API отвечает `*_HAS_LOAN_HISTORY`), выбор A/B/C — checkpoint 09-07 Task 2.
+
+**Дальше.** `/gsd-execute-phase 9` (планы 09-04, 09-07..09-10 — в основной сессии: нужны Agent, браузер и ответы автора).
+
+**Ловушки.** Ревизия планировщика оборвалась на 5-часовом лимите API, продолжена через SendMessage без потери правок. Checker на haiku во второй итерации не дочитал планы и не вынес вердикт — пункты сверены вручную (grep frontmatter, счётчики 9→10→17→18). `check decision-coverage-plan` требует аргументы `<каталог фазы> <CONTEXT.md>`.
+
+## 2026-12-07 — ДЗ-6: discuss фазы 9
+
+**Сделано.** `/gsd-discuss-phase 9`: обсуждены 4 зоны, записаны `09-CONTEXT.md` (D-01..D-18) и `09-DISCUSSION-LOG.md` (`1caa5f9`), STATE обновлён (`30321fb`).
+
+**Решение.** AI-ревью: агент `reviewer` в чистом контексте, отчёт в PR через `gh` после «да» автора, Critical и Warning исправляются в том же PR. CI: checks + test:db + e2e на Postgres service, защиту `main` (`enforce_admins`) агент включает через `gh api` после первого зелёного прогона. Деплой: `/api/health` (liveness) и `/api/health/ready` (SELECT 1, 503), UptimeRobot, автодеплой по SSH на push в `main`, свой JSON-лог запросов. Аудит: агент по OWASP Top 10 в `docs/security-audit.md`, `npm audit` high+ исправляется с согласия, порог в CI. `@vitest/coverage-v8` без порога. Агентный e2e: 3 сценария на проде во встроенном браузере, пароль вводит автор.
+
+**Дальше.** `/gsd-plan-phase 9`.
+
+**Ловушки.** Hook `format-and-lint` на Windows падает с `prettier ENOENT`, Prettier проверять вручную через `node node_modules/prettier/bin/prettier.cjs --check`. Каталог фазы 08 в git не попал (untracked), фаза 09 коммитится.
+
+## 2026-12-07 — ДЗ-6: старт фазы 9 «Production Ready» (ветка `feat/hw6-production`)
+
+**Сделано.** Текст задания сохранён в `docs/homework-6.md`. Фаза 9 «Production Ready: контур качества и деплой» добавлена в ROADMAP через `phase.add`, Goal и требования HW6-1..HW6-6, HW6-README, HW6-GSD (`8c7e941`). Ветка `feat/hw6-production` создана от `origin/main` (`3bf21f4`, после PR #25). Сверка с заданием: CI (`.github/` нет) и защита `main` («Branch not protected») отсутствуют. Внешнего мониторинга тоже нет. Есть агент `reviewer`, `/api/health` с healthcheck в compose, VPS https://otus-ai.silentharbor.ru/, 740 unit-тестов, 110 тестов БД и 90 e2e.
+
+**Решение.** Автор: «исправлять пока ничего не будем». Незакоммиченные правки 5 тестов hook (запуск tsx через node, `junction`) и `.planning/config.json` (`ui_safety_gate: false`, `use_worktrees: false`) перенесены в новую ветку как есть, не закоммичены.
+
+**Дальше.** `/gsd-discuss-phase 9`. Развилки для автора: способ AI-ревью в PR (локальный `reviewer` плюс `gh` или `claude-code-action` с секретом), мониторинг (внешний сервис, Uptime Kuma на VPS или cron-workflow), CD по SSH или ручной деплой, кто включает защиту `main`, пакет покрытия `@vitest/coverage-v8`.
+
+**Ловушки.** На Windows hook `format-and-lint` после каждой правки пишет `spawnSync ...\.bin\prettier ENOENT`: форматирование проверять вручную через `node node_modules/prettier/bin/prettier.cjs --check <файл>`. Workflow GSD ссылаются на пути WSL (`/home/user007/...`): на Windows читать их из `.claude/gsd-core/`, а `gsd-tools.cjs` запускать с префиксом `PATH="/c/nvm4w/nodejs:$PATH"`.
+
 ## 2026-11-22 — ДЗ-5: живая проверка частичного черновика и закрытие фазы 8 (ветка `feat/hw5-phase8-close`)
 
 **Сделано.** PR #23 смержен (`716da08`), автор обновил VPS и проверил частичный черновик на публичном сайте: текст «Лю Цысинь 978-0-7653-7706-7» дал автора и ISBN, пустое название и итог «Черновик готов. Не распознаны: название — заполните вручную» («все ок»). Кадр `docs/screenshots/hw5-ai-live-partial.png` добавлен в README «Модуль 5». До этого в PR #23 вошли кадры живого DeepSeek и полного сценария выдачи (до → выдано → возвращено).

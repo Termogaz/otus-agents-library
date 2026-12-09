@@ -1,6 +1,8 @@
 # Постоянно работают три контейнера: postgres, api (Node, порт наружу не публикуется) и
 # web (nginx, порт 8080 только на localhost). Четвёртый, tools, одноразовый: миграции, импорт, учётки.
 # Данные лежат на именованных томах, а не в bind-mount: на Windows с правами файлов это ненадёжно.
+# Долгоживущие сервисы с restart: unless-stopped: после перезагрузки хоста Docker поднимает их сам,
+# а остановленные вручную (`docker compose stop`) остаются остановленными.
 services:
   # API работает на Postgres ролью library_api (без обхода RLS, D-01). Пароля владельца таблиц
   # здесь нет: он есть только у одноразового сервиса tools (D-17).
@@ -8,6 +10,7 @@ services:
     build:
       context: .
       target: api
+    restart: unless-stopped
     environment:
       STORAGE: postgres
       DATABASE_URL: postgres://library_api:${LIBRARY_API_PASSWORD:?задайте LIBRARY_API_PASSWORD}@postgres:5432/library
@@ -32,6 +35,7 @@ services:
     build:
       context: .
       target: web
+    restart: unless-stopped
     # Только localhost: Docker обходит ufw и iptables INPUT, поэтому порт на всех адресах
     # был бы открыт в интернет. Снаружи сайт доступен через HTTPS-прокси на хосте (Caddy).
     ports:
@@ -45,6 +49,7 @@ services:
   # Роли и базы создаёт init-скрипт один раз на пустом томе; права на таблицы выдают миграции.
   postgres:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD}
       LIBRARY_OWNER_PASSWORD: ${LIBRARY_OWNER_PASSWORD:?задайте LIBRARY_OWNER_PASSWORD}

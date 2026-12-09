@@ -138,6 +138,38 @@ describe('concurrent checkout', () => {
       await holder.end();
     }
   });
+
+  it('issues one loan when two checkouts race at the reader limit', async () => {
+    // У читателя две активные выдачи из трёх: свободно ровно одно место
+    for (const id of ['b1', 'b2', 'b3', 'b4']) await insertBook(id, 1);
+    await insertReader('r1');
+    await insertLoan('l1', 'b1', 'r1');
+    await insertLoan('l2', 'b2', 'r1');
+    const app = makeApp();
+
+    // Разные книги не блокируют друг друга: оба запроса встают на строке читателя
+    const holder = await holdLock('select id from readers where id = $1 for update', 'r1');
+    try {
+      const first = request(app).post('/api/loans').send({ bookId: 'b3', readerId: 'r1' }).then();
+      const second = request(app).post('/api/loans').send({ bookId: 'b4', readerId: 'r1' }).then();
+      await waitForTwoLockWaiters();
+      await holder.query('commit');
+      const responses = await Promise.all([first, second]);
+
+      const statuses = responses.map((r) => r.status).sort();
+      expect(statuses).toEqual([201, 409]);
+      const refused = responses.find((r) => r.status === 409);
+      expect(refused?.body.code).toBe('LOAN_LIMIT_REACHED');
+
+      const { rows } = await owner.query<{ n: number }>(
+        "select count(*)::int as n from loans where reader_id = 'r1' and returned_at is null",
+      );
+      expect(rows[0]?.n).toBe(3);
+    } finally {
+      await holder.query('rollback').catch(() => {});
+      await holder.end();
+    }
+  });
 });
 
 describe('loan scenario on Postgres', () => {

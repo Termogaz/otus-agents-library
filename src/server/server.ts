@@ -8,6 +8,11 @@ import { PgAiQuota } from './postgres/ai-quota.js';
 import { createPool, DEFAULT_DB_TIMEOUTS } from './postgres/pool.js';
 import { PostgresStorage } from './postgres/postgres-storage.js';
 
+// Лог запросов — одна JSON-строка в stdout; читается через docker compose logs api
+const writeRequestLog = (line: string): void => {
+  process.stdout.write(line + '\n');
+};
+
 // Собирает приложение по конфигу: хранилище выбирается по STORAGE.
 // close освобождает ресурсы (пул соединений Postgres).
 export function buildApp(config: AppConfig): {
@@ -20,8 +25,12 @@ export function buildApp(config: AppConfig): {
     // Таймауты запроса, блокировки и соединения: без них запрос мог бы ждать бесконечно
     const pool = createPool(config.databaseUrl, config.db ?? DEFAULT_DB_TIMEOUTS);
     // В режиме Postgres вход обязателен; в режиме JSON входа нет
+    const storage = new PostgresStorage(pool);
     const app = createApp({
-      storage: new PostgresStorage(pool),
+      storage,
+      // Readiness проверяет базу; liveness (/api/health) от неё не зависит
+      readiness: () => storage.ping(),
+      requestLog: writeRequestLog,
       auth: { store: new PgAuthStore(pool), limiter: new LoginLimiter() },
       cors,
       // Без ключа ai не передаётся: маршрут отвечает 503 AI_DISABLED
@@ -40,7 +49,11 @@ export function buildApp(config: AppConfig): {
     return { app, close: () => pool.end() };
   }
 
-  const app = createApp({ repo: new JsonFileRepository(config.dataFile), cors });
+  const app = createApp({
+    repo: new JsonFileRepository(config.dataFile),
+    cors,
+    requestLog: writeRequestLog,
+  });
   trustProxies(app, config);
   return { app, close: () => Promise.resolve() };
 }

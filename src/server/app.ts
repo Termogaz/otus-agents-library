@@ -17,6 +17,7 @@ import { corsMiddleware } from './cors.js';
 import { copiesField, fieldText } from './input-limits.js';
 import { originCheck } from './origin-check.js';
 import { httpErrorFromDatabase } from './postgres/pg-errors.js';
+import { requestLog } from './request-log.js';
 import { StorageError, type LibraryRepository } from './repository.js';
 import { SerialStorage, SYSTEM_LIBRARIAN, type RequestContext, type Storage } from './storage.js';
 
@@ -33,6 +34,11 @@ export type AppDeps = (
   cors?: { allowedOrigins: ReadonlySet<string> };
   // Черновик книги от AI (D-14). Без него маршрут отвечает 503 AI_DISABLED
   ai?: AiDeps;
+  // Проба готовности (режим Postgres: запрос к базе). Без неё — режим JSON: ready отвечает 200
+  readiness?: () => Promise<void>;
+  // Приёмник строк лога запросов (одна JSON-строка на запрос). Без него лог выключен,
+  // чтобы тесты не засоряли вывод
+  requestLog?: (line: string) => void;
 };
 
 // Пределы полей общие с черновиком AI (input-limits.ts)
@@ -97,8 +103,14 @@ export function createApp({
   auth,
   cors,
   ai,
+  readiness,
+  requestLog: writeRequestLog,
 }: AppDeps) {
   const app = express();
+  // Не раскрывать фреймворк в заголовке X-Powered-By (security-аудит, A05)
+  app.disable('x-powered-by');
+  // Лог первым, до CORS и проверки Origin: иначе 403 и preflight в него не попадут
+  if (writeRequestLog) app.use(requestLog(writeRequestLog, now));
   // CORS и проверка Origin — первыми, до express.json и authenticate: preflight не должен
   // получать 401, а запись с чужого сайта не должна доходить до разбора тела
   const allowedOrigins = cors?.allowedOrigins ?? new Set<string>();
@@ -114,7 +126,24 @@ export function createApp({
   // Сессия (при включённом входе) и роль — на каждом маршруте данных отдельно
   const access = accessGuard(auth?.store);
 
+  // Liveness: процесс жив, базу не трогает. Docker healthcheck ходит сюда, чтобы сбой базы не
+  // останавливал web через depends_on
   app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  // Readiness: готовность принимать работу (в режиме Postgres — отвечает ли база). Открыт без
+  // входа, данных не читает; ответ не кешируется, подробности сбоя только во внутренний лог
+  app.get('/api/health/ready', async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (readiness) {
+      try {
+        await readiness();
+      } catch (error) {
+        console.error(error);
+        throw new ApiError(503, 'DB_UNAVAILABLE');
+      }
+    }
     res.json({ status: 'ok' });
   });
 
@@ -301,7 +330,9 @@ export function createApp({
   });
 
   const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
+    // Код отказа кладётся в res.locals: из него requestLog берёт errorCode для строки лога
     if (error instanceof ApiError) {
+      res.locals['errorCode'] = error.code;
       res.status(error.status).json({ code: error.code, details: error.details });
       return;
     }
@@ -309,12 +340,14 @@ export function createApp({
     // поэтому 4xx с кодом из спеки и без записи в лог (иначе аноним забивал бы лог)
     const body = bodyParserError(error);
     if (body) {
+      res.locals['errorCode'] = body.code;
       res.status(body.status).json({ code: body.code });
       return;
     }
     // Ошибка БД: клиенту только код из спеки, подробности не отдаются
     const database = httpErrorFromDatabase(error);
     if (database) {
+      res.locals['errorCode'] = database.code;
       res.status(database.status).json({ code: database.code });
       return;
     }
@@ -322,6 +355,7 @@ export function createApp({
     console.error(error);
     // Сбой хранилища — вина сервера, поэтому 500, но с кодом: по нему видно, что чинить файл данных
     const code = error instanceof StorageError ? error.code : 'INTERNAL_ERROR';
+    res.locals['errorCode'] = code;
     res.status(500).json({ code });
   };
   app.use(handleError);

@@ -1,0 +1,136 @@
+# CI на каждый pull request в main и на push в main (ДЗ-6, пункт 5).
+# Фильтров путей нет намеренно: required check у PR, который меняет только docs,
+# иначе остался бы в pending и заблокировал мердж навсегда.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Только чтение: PR из форка не получает права записи
+permissions:
+  contents: read
+
+# Новый push в ту же ветку отменяет устаревший прогон
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Те же шаги, что npm run check, без test:db (база нужна отдельному job'у).
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      # Сборка как в Dockerfile: сломанная сборка не должна всплыть только на VPS после мерджа
+      - run: npm run build
+      - run: npx tsc -p tsconfig.server.json --noEmit
+      # Порог по prod-зависимостям: high и critical валят job; dev-пакеты в образ не попадают
+      # и проверяются вручную (docs/security-audit.md)
+      - name: Аудит prod-зависимостей
+        run: npm audit --audit-level=high --omit=dev
+
+  # Тесты БД: свой service-контейнер, база library_test живёт только в этом runner
+  db:
+    name: db
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          # Фиктивное тестовое значение, не секрет: база живёт только в runner (D-05)
+          POSTGRES_PASSWORD: ci-postgres-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # Фиктивные тестовые значения, не секреты: база живёт только в runner (D-05)
+    env:
+      TEST_DATABASE_URL: postgres://library_api:ci-api-password@localhost:5432/library_test
+      TEST_MIGRATION_DATABASE_URL: postgres://library_owner:ci-owner-password@localhost:5432/library_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Фиктивные тестовые значения, не секреты: база живёт только в runner (D-05).
+      # Роли и базы создаёт тот же init-скрипт, что в docker-compose.yml (один источник правды).
+      - name: Роли и базы проекта
+        run: |
+          docker cp docker/postgres/init-roles.sh "${{ job.services.postgres.id }}:/tmp/init-roles.sh"
+          docker exec \
+            -e POSTGRES_USER=postgres \
+            -e LIBRARY_OWNER_PASSWORD=ci-owner-password \
+            -e LIBRARY_API_PASSWORD=ci-api-password \
+            "${{ job.services.postgres.id }}" sh /tmp/init-roles.sh
+      # Миграции применяет globalSetup сьюта
+      - run: npm run test:db
+
+  # E2E Playwright против npm run dev в runner; своя база, не делит library_test с job'ом db
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          # Фиктивное тестовое значение, не секрет: база живёт только в runner (D-05)
+          POSTGRES_PASSWORD: ci-postgres-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # Фиктивные тестовые значения, не секреты: база живёт только в runner (D-05)
+    env:
+      TEST_DATABASE_URL: postgres://library_api:ci-api-password@localhost:5432/library_test
+      TEST_MIGRATION_DATABASE_URL: postgres://library_owner:ci-owner-password@localhost:5432/library_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Фиктивные тестовые значения, не секреты: база живёт только в runner (D-05)
+      - name: Роли и базы проекта
+        run: |
+          docker cp docker/postgres/init-roles.sh "${{ job.services.postgres.id }}:/tmp/init-roles.sh"
+          docker exec \
+            -e POSTGRES_USER=postgres \
+            -e LIBRARY_OWNER_PASSWORD=ci-owner-password \
+            -e LIBRARY_API_PASSWORD=ci-api-password \
+            "${{ job.services.postgres.id }}" sh /tmp/init-roles.sh
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      # Отчёт и трассировки нужны только при падении
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
