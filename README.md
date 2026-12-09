@@ -398,7 +398,8 @@ read -rs PW; printf '%s' "$PW" | docker compose --profile tools run --rm -T tool
 `09-NN-SUMMARY.md`. Все изменения фазы идут одним ship-PR:
 https://github.com/Termogaz/otus-agents-library/pull/26.
 
-Прод: https://otus-ai.silentharbor.ru/ (VPS, Docker Compose, Caddy с HTTPS). Проверка живости — `GET /api/health`,
+Прод: MVP https://otus-ai.silentharbor.ru/v2/ — на нём шли все проверки ДЗ-6, включая агентный e2e; в корне
+https://otus-ai.silentharbor.ru/ — прежний интерфейс (VPS, Docker Compose, Caddy с HTTPS). Проверка живости — `GET /api/health`,
 готовности с запросом к базе — `GET /api/health/ready`.
 
 | Пункт ДЗ           | Артефакты                                                                                                                                                                                                                                                                      | Команда проверки                                                                                                                                                    | Скриншоты                                                                                                                                                                | Ссылка                                                                                         |
