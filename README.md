@@ -408,7 +408,7 @@ https://github.com/Termogaz/otus-agents-library/pull/26.
 | 3. Тест-сьют       | [`docs/test-matrix.md`](docs/test-matrix.md): матрица ошибочных путей и границ (срок, ввод, cookie, 5xx, отказ модели, гонка на пороге лимита), покрытие до и после                                                                                                            | `npm run coverage`, `npm run coverage:db` (нужен `npm run db:up`)                                                                                                   | —                                                                                                                                                                        | —                                                                                              |
 | 4. Агентный e2e    | [`docs/agent-e2e-protocol.md`](docs/agent-e2e-protocol.md): три сценария на проде во встроенном браузере агента — ошибочный вход, выдача и возврат, отказ «Нет свободных экземпляров»                                                                                          | протокол по шагам: ожидаемое и фактическое                                                                                                                          | [ошибка входа](docs/screenshots/hw6-agent-e2e-login-error.png), [выдача](docs/screenshots/hw6-agent-e2e-issued.png), [отказ](docs/screenshots/hw6-agent-e2e-refusal.png) | —                                                                                              |
 | 5. CI и блокировка | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (job `checks`, `db`, `e2e` на каждый PR), защита `main` — [`docs/branch-protection.md`](docs/branch-protection.md) и [`docs/branch-protection.json`](docs/branch-protection.json)                                       | `npx vitest run tests/unit/workflows.test.ts`; `gh api repos/Termogaz/otus-agents-library/branches/main/protection --jq '.required_status_checks.checks'`           | [зелёный пайплайн](docs/screenshots/hw6-ci-green.png), [мердж заблокирован](docs/screenshots/hw6-pr-blocked.png)                                                         | [прогоны ci](https://github.com/Termogaz/otus-agents-library/actions/workflows/ci.yml)         |
-| 6. Деплой и health | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) (после мерджа в `main`), `GET /api/health`, `GET /api/health/ready`, лог запросов JSON-строками — [`src/server/request-log.ts`](src/server/request-log.ts)                                                      | `curl -fsS https://otus-ai.silentharbor.ru/api/health/ready`; `npx vitest run tests/unit/request-log.test.ts`                                                       | прогон деплоя, ответ readiness и монитор — подраздел «Выкладка и мониторинг» добавляет PR после мерджа                                                                   | [прогоны deploy](https://github.com/Termogaz/otus-agents-library/actions/workflows/deploy.yml) |
+| 6. Деплой и health | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) (после мерджа в `main`), `GET /api/health`, `GET /api/health/ready`, лог запросов JSON-строками — [`src/server/request-log.ts`](src/server/request-log.ts)                                                      | `curl -fsS https://otus-ai.silentharbor.ru/api/health/ready`; `npx vitest run tests/unit/request-log.test.ts`                                                       | [прогон deploy #1](https://github.com/Termogaz/otus-agents-library/actions/runs/48352750539) на коммите мерджа `31d346b` — подраздел «Выкладка и мониторинг»             | [прогоны deploy](https://github.com/Termogaz/otus-agents-library/actions/workflows/deploy.yml) |
 
 ### Результаты аудита
 
@@ -456,6 +456,19 @@ https://github.com/Termogaz/otus-agents-library/pull/26.
   ([снимок](docs/screenshots/hw6-ci-green.png)) — `CLEAN`. Защита `main` с `enforce_admins`: обойти её не может и
   администратор. Мердж делает автор, деплой идёт после мерджа.
 
+### Выкладка и мониторинг
+
+- **Автодеплой.** После мерджа PR #26 push в `main` запустил
+  [deploy #1](https://github.com/Termogaz/otus-agents-library/actions/runs/48352750539) на коммите мерджа `31d346b`:
+  Success за 9 мин 38 с, включая шаг проверки `/api/health/ready` ([снимок](docs/screenshots/hw6-deploy-run.png)).
+- **Health на проде** (2026-12-09, после деплоя):
+  - `curl -fsS https://otus-ai.silentharbor.ru/api/health/ready` → `{"status":"ok"}`;
+  - `curl -fsS https://otus-ai.silentharbor.ru/api/health` → `{"status":"ok"}`.
+- **Заголовки** (`curl -sSI https://otus-ai.silentharbor.ru/api/health`): `Content-Security-Policy` с
+  `script-src 'self'` и `frame-ancestors 'none'`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`; `X-Powered-By` нет — исправление
+  A05 из аудита на проде.
+
 ### Откат
 
 Revert коммита мерджа через PR, тот же автодеплой выкатывает прошлую версию — раздел «Откат деплоя» в
@@ -473,7 +486,6 @@ Revert коммита мерджа через PR, тот же автодепло
 
 ### Что не подтверждено
 
-- Заголовки безопасности, Environment `production` и автодеплой на проде проверяются после мерджа (09-10).
 - Тестовые книга и читатель «E2E-агент 2026-12-08 23:33» остались на проде: удалить запись с историей выдач нельзя
   (`*_HAS_LOAN_HISTORY`).
 
