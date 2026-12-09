@@ -468,6 +468,13 @@ https://github.com/Termogaz/otus-agents-library/pull/26.
   `script-src 'self'` и `frame-ancestors 'none'`, `X-Frame-Options: DENY`,
   `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`; `X-Powered-By` нет — исправление
   A05 из аудита на проде.
+- **Мониторинг.** UptimeRobot (бесплатный план) проверяет `https://otus-ai.silentharbor.ru/api/health/ready` раз в
+  5 минут, при падении пишет автору на почту. Публичная страница статуса —
+  [stats.uptimerobot.com/UKCi9uP3gR](https://stats.uptimerobot.com/UKCi9uP3gR): монитор operational, аптайм 100%
+  ([снимок](docs/screenshots/hw6-uptimerobot.png)). Readiness выбран вместо главной: главную отдаёт nginx, и она
+  отвечает, даже когда api или база недоступны.
+- **Лог api с прода** — [`docs/log-analysis.md`](docs/log-analysis.md): за 2 часа после деплоя 0 ошибок 5xx, только два
+  контрольных запроса без входа (401 и 404), шум health-проверок отфильтрован, cookie, токенов и query-строк в логе нет.
 
 ### Откат
 
