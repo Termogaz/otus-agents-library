@@ -56,7 +56,7 @@ gh api -X DELETE repos/Termogaz/otus-agents-library/branches/main/protection
 
 `.github/workflows/deploy.yml` запускается на push в `main` и вручную (`workflow_dispatch`, доступен только когда workflow лежит в ветке по умолчанию). Поэтому первый настоящий деплой случится после мерджа ship-PR, а не раньше. Защита `main` гарантирует, что в `main` попадают только PR с зелёным CI: деплой не обгоняет проверки.
 
-Деплой ходит на VPS по SSH под пользователем `root` (решение автора: проект учебный). Принятый риск: утечка секрета `DEPLOY_SSH_KEY` даёт root на сервере. Смягчение: отдельный ключ `library_deploy` с префиксом `restrict` в `authorized_keys`, `StrictHostKeyChecking=yes` и ключ хоста только из секрета `DEPLOY_KNOWN_HOSTS`. Секреты в репозитории: `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_PATH`, `DEPLOY_SSH_KEY`, `DEPLOY_USER`.
+Деплой ходит на VPS по SSH под пользователем `root` (решение автора: проект учебный). Принятый риск: утечка секрета `DEPLOY_SSH_KEY` даёт root на сервере. Смягчение: отдельный ключ `library_deploy` с префиксом `restrict` в `authorized_keys`, `StrictHostKeyChecking=yes` и ключ хоста только из секрета `DEPLOY_KNOWN_HOSTS`. Секреты `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_PATH`, `DEPLOY_SSH_KEY`, `DEPLOY_USER` лежат в Environment `production`, куда пускают только ветку `main`; job `deploy` указывает `environment: production`, на уровне репозитория этих секретов нет (ревью PR #26).
 
 ## Откат деплоя
 
