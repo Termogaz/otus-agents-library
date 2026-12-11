@@ -36,6 +36,8 @@ const storeSchema = z.object({
       issuedAt: isoDate,
       dueAt: isoDate,
       returnedAt: isoDate.nullable(),
+      // Старый файл без поля читается как 0; версия формата остаётся 1
+      renewalCount: z.number().int().min(0).default(0),
     }),
   ),
 });

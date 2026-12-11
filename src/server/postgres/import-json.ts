@@ -48,10 +48,10 @@ export async function importJsonFile(file: string, pool: pg.Pool): Promise<Impor
     }
     for (const l of loans) {
       const res = await client.query(
-        `insert into loans (id, book_id, reader_id, issued_at, due_at, returned_at)
-         values ($1, $2, $3, $4, $5, $6)
+        `insert into loans (id, book_id, reader_id, issued_at, due_at, returned_at, renewal_count)
+         values ($1, $2, $3, $4, $5, $6, $7)
          on conflict (id) do nothing`,
-        [l.id, l.bookId, l.readerId, l.issuedAt, l.dueAt, l.returnedAt],
+        [l.id, l.bookId, l.readerId, l.issuedAt, l.dueAt, l.returnedAt, l.renewalCount],
       );
       count('loans', res.rowCount);
     }

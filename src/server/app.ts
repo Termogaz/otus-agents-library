@@ -8,6 +8,7 @@ import {
   checkReaderDeletion,
   checkoutBook,
   isOverdue,
+  renewLoan,
   returnBook,
 } from '../domain/index.js';
 import { bookDraftHandler, type AiDeps } from './ai/book-draft.js';
@@ -305,6 +306,22 @@ export function createApp({
       if (!existing) throw new ApiError(404, 'LOAN_NOT_FOUND');
 
       const result = returnBook({ loan: existing, now: now() });
+      if (!result.ok) throw new ApiError(409, result.code);
+
+      await repo.saveLoan(result.loan);
+      return result.loan;
+    });
+    res.json(loan);
+  });
+
+  // Продление: только библиотекарь; строка выдачи блокируется против гонки двух продлений
+  app.post('/api/loans/:id/renew', ...access('librarian'), async (req, res) => {
+    const { id } = parse(idParams, req.params);
+    const loan = await storage.run(contextOf(res), async (repo) => {
+      const existing = await repo.getLoan(id, { forUpdate: true });
+      if (!existing) throw new ApiError(404, 'LOAN_NOT_FOUND');
+
+      const result = renewLoan({ loan: existing, now: now() });
       if (!result.ok) throw new ApiError(409, result.code);
 
       await repo.saveLoan(result.loan);
