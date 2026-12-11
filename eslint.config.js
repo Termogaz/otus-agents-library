@@ -14,6 +14,8 @@ export default tseslint.config(
       '.claude/hooks/lib/*.js',
       '.claude/hooks/managed-hooks-registry.cjs',
       '.claude/scripts/',
+      // Worktree субагентов (isolation: worktree): копии репозитория с правками агентов
+      '.claude/worktrees/',
     ],
   },
   js.configs.recommended,

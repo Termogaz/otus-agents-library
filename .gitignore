@@ -32,6 +32,9 @@ data/*.tmp
 .claude/settings.local.json
 CLAUDE.local.md
 
+# Worktree субагентов Claude Code (isolation: worktree, ДЗ-7)
+.claude/worktrees/
+
 # GSD Core: файлы локальной установки (восстанавливаются:
 # npx @opengsd/gsd-core@1.18.0 --claude --local; hooks GSD — в settings.local.json)
 .claude/.gsd-profile
