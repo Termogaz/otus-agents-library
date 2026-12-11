@@ -50,3 +50,54 @@ tabular-nums` контракта; `tabular-nums` наследуется от я�
   порогом 21; новых пакетов и файлов окружения в diff нет; комментарии и тексты UI на русском; коммиты без атрибуции.
 
 Итог: Critical 0, Warning 0, Info 6
+
+## Раунд 2 (SHA ffa7a64190df23bb89ef6d8276f327ee92aa4b33)
+
+Ревью дельты `91b3166..ffa7a64` после красного e2e на 91b3166 (13 failed: 12 сценариев `prototype.spec.ts` —
+прототип импортировал `../api/live-client`, а тест прерывает запросы по маске `**/api/**`; `v2-session.spec.ts:36` —
+после «Выйти» URL `/login/?next=%2Fv2%2F`). Агент вынес тексты в `src/client-v2/renew-messages.ts`, добавил
+`sessionNavigation`/`markLeaving` и тесты `prototype-imports.test.ts`, два теста в `live-client.test.ts`.
+
+**Critical**
+Нет.
+
+**Warning**
+
+1. `src/client-v2/v2/main.tsx:22-29`, `src/client-v2/api/live-client.ts:98-113`: правка падения (2) выведена из
+   чтения кода, гонка в браузере не воспроизведена; подтвердить может только прогон `tests/e2e/v2-session.spec.ts`
+   целиком, включая `redirects an anonymous visitor to the login page`.
+
+**Info**
+
+1. Падение (1) устранено по коду: в графе `/prototype/` нет значимых импортов из `api/`; `renew-messages.ts` вне
+   `api/`; `prototype-imports.test.ts` разумен как защита.
+2. В прототипе `describeError` теперь `renewErrorMessage` (два кода плюс `errorMessage`); демо отдаёт только коды
+   домена — разницы на практике нет.
+3. `/v2/` не ломается: `LIVE_MESSAGES` получает тексты через `...RENEW_MESSAGES`, редирект при истёкшей сессии
+   работает, флаг `leaving` не сбрасывается — допустимо.
+4. AGENTS.md соблюдены; отчёт агента совпадает с дельтой, расхождения раскрыты.
+
+Итог: Critical 0, Warning 1, Info 4
+
+## Раунд 3 (SHA ffa7a64190df23bb89ef6d8276f327ee92aa4b33)
+
+Тот же SHA, новых коммитов нет. Доказательство по Warning раунда 2: оркестратор прогнал на ffa7a64
+`npm run test:e2e -- tests/e2e/v2-session.spec.ts tests/e2e/prototype.spec.ts` — 17 passed, 0 failed
+(`.local/hw7/baseline-e2e-diag.txt`).
+
+**Critical**
+Нет.
+
+**Warning**
+Нет. Предупреждение раунда 2 снято: прогон подтверждает, что `sessionNavigation`/`markLeaving` устраняет гонку с 401
+после «Выйти», а вынос текстов возвращает отрисовку `/prototype/`.
+
+**Info**
+
+1. Полный e2e ещё не прогнан — запланирован после ревью.
+2. `describeError` прототипа — `renewErrorMessage`; разницы на практике нет.
+3. Флаг `leaving` не сбрасывается — допустимо.
+4. AGENTS.md соблюдены; красный тест до `sessionNavigation` по истории коммитов не проверялся.
+5. Отчёт агента совпадает с дельтой; «гонку не воспроизводил» теперь подтверждено прогоном.
+
+Итог: Critical 0, Warning 0, Info 5
