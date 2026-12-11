@@ -596,7 +596,13 @@ flowchart LR
 Локальная задача Claude `library-nightly-health` по cron `0 23 * * *` проверяет прод только на чтение:
 `/api/health/ready`, `/api/health` и заголовки безопасности главной, и пишет отчёт в `.local/nightly/<дата>.md` со
 строкой `Итог: OK` или `Итог: FAIL (n проверок)`; при FAIL итог виден в отчёте и в History задачи. Настройка и промпт —
-[`docs/hw7-nightly-task.md`](docs/hw7-nightly-task.md). Запуск Run now 2026-12-11 14:47 — 7 из 7 OK.
+[`docs/hw7-nightly-task.md`](docs/hw7-nightly-task.md). Запуски: Run now 2026-12-11 14:47 и плановый 2026-12-11 23:10, оба 7 из 7 OK. Образец — отчёт планового запуска
+[`docs/hw7-nightly-sample.md`](docs/hw7-nightly-sample.md).
+
+![История запусков library-nightly-health: плановый 2026-12-11 23:10 и Run now 14:47](docs/screenshots/hw7-cron-runs.png)
+
+На снимке — история задачи в приложении Claude: плановый запуск сегодня в 23:10 и Run now в 14:47 (2026-12-11),
+расписание «Ежедневно в ~23:00».
 
 Ограничение (D-14): задача работает, только когда компьютер включён и приложение Claude открыто; пропущенный запуск
 виден в списке запусков.
