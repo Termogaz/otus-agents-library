@@ -23,6 +23,8 @@ export type Loan = {
   dueAt: Date;
   // null — книга ещё у читателя
   returnedAt: Date | null;
+  // Сколько раз выдачу продлили; у новой выдачи 0
+  renewalCount: number;
 };
 
 export type LoanPolicy = {
@@ -30,8 +32,15 @@ export type LoanPolicy = {
   loanLimit: number;
   // На сколько дней выдаётся книга
   loanDays: number;
+  // Сколько раз можно продлить одну выдачу
+  maxRenewals: number;
 };
 
-export type LoanErrorCode = 'NO_FREE_COPIES' | 'LOAN_LIMIT_REACHED' | 'LOAN_ALREADY_RETURNED';
+export type LoanErrorCode =
+  | 'NO_FREE_COPIES'
+  | 'LOAN_LIMIT_REACHED'
+  | 'LOAN_ALREADY_RETURNED'
+  | 'LOAN_OVERDUE'
+  | 'RENEWAL_LIMIT_REACHED';
 
 export type LoanResult = { ok: true; loan: Loan } | { ok: false; code: LoanErrorCode };
