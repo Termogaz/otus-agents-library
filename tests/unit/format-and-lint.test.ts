@@ -33,7 +33,8 @@ describe('planChecks', () => {
 
 describe('format-and-lint hook script', () => {
   const root = path.resolve(import.meta.dirname, '../..');
-  const tsx = path.join(root, 'node_modules', '.bin', 'tsx');
+  // Входной файл tsx запускается через node: shell-обёртку из .bin Windows не исполняет
+  const tsx = path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
   const script = path.join(root, '.claude', 'hooks', 'format-and-lint.ts');
   let workDir: string | null = null;
 
@@ -45,7 +46,8 @@ describe('format-and-lint hook script', () => {
   // Временный проект со ссылкой на node_modules репозитория: hook берёт prettier оттуда.
   function makeProject(): string {
     const dir = mkdtempSync(path.join(tmpdir(), 'format-and-lint-'));
-    symlinkSync(path.join(root, 'node_modules'), path.join(dir, 'node_modules'));
+    // 'junction' нужен Windows: обычная ссылка на каталог требует прав администратора. В Linux тип игнорируется
+    symlinkSync(path.join(root, 'node_modules'), path.join(dir, 'node_modules'), 'junction');
     return dir;
   }
 
@@ -55,7 +57,7 @@ describe('format-and-lint hook script', () => {
       tool_input: { file_path: filePath },
       cwd: projectDir,
     });
-    return spawnSync(tsx, [script], {
+    return spawnSync(process.execPath, [tsx, script], {
       input: stdin,
       timeout: 30000,
       encoding: 'utf8',
