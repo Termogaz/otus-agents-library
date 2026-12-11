@@ -20,6 +20,15 @@ export function readDueAt(value: unknown): string | null {
   return typeof dueAt === 'string' ? dueAt : null;
 }
 
+// Сколько раз выдачу продлили: целое ≥ 0 из поля `renewalCount`. Нет поля (старый сервер, демо) — 0.
+// `LoanView` из замороженного клиента поля не знает, поэтому читаем сужением типов
+export function readRenewalCount(loan: unknown): number {
+  if (typeof loan !== 'object' || loan === null) return 0;
+  if (!('renewalCount' in loan)) return 0;
+  const count = loan.renewalCount;
+  return typeof count === 'number' && Number.isInteger(count) && count >= 0 ? count : 0;
+}
+
 // Порядок строк (FR-4): просроченные, затем активные по сроку, затем возвращённые от новых к старым.
 // Даты приходят ISO-строками в одном формате (UTC), поэтому сравниваются как строки, без разбора.
 // `sort` стабилен: при равных значениях сохраняется порядок ответа сервера. Исходный массив не меняется.

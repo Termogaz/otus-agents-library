@@ -12,13 +12,8 @@ import {
   type Loan,
   type Reader,
 } from '../../domain/index';
-import {
-  ApiError,
-  type api,
-  type BookView,
-  type LoanView,
-  type ReaderView,
-} from '../../client/api';
+import type { V2Api } from '../api/live-client';
+import { ApiError, type BookView, type LoanView, type ReaderView } from '../../client/api';
 import { createDemoData } from './demo-data';
 
 export type DemoApiOptions = {
@@ -63,7 +58,7 @@ function requireCopies(value: unknown): number {
   return value;
 }
 
-export function createDemoApi(options: DemoApiOptions = {}): typeof api {
+export function createDemoApi(options: DemoApiOptions = {}): V2Api {
   const {
     now = () => new Date(),
     newId = () => crypto.randomUUID(),
@@ -169,5 +164,7 @@ export function createDemoApi(options: DemoApiOptions = {}): typeof api {
         loans = loans.map((l) => (l.id === loanId ? result.loan : l));
         return toLoanRecord(result.loan);
       }),
+    // Заглушка (D-08): доменную renewLoan подключает оркестратор после слияния (10-04)
+    renewLoan: () => Promise.reject(new ApiError('INTERNAL_ERROR')),
   };
 }
