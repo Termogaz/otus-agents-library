@@ -210,15 +210,18 @@ E2E — файл `tests/e2e/v2-renew.spec.ts`. Frontend его пишет, но 
 статус `null` (`expected null to be 0` или `2`), а `format-and-lint` ещё и не может создать symlink (`EPERM`). Логику
 hook проверяют соседние тесты тех же файлов, они зелёные. Эти файлы фаза не трогает:
 
-| Файл                                   | Группа                          | Красных |
-| -------------------------------------- | ------------------------------- | ------- |
-| `tests/unit/format-and-lint.test.ts`   | `format-and-lint hook script`   | 2       |
-| `tests/unit/pre-compact.test.ts`       | `pre-compact hook script`       | 3       |
-| `tests/unit/protect-files.test.ts`     | `protect-files hook process`    | 8       |
-| `tests/unit/reviewer-readonly.test.ts` | `reviewer-readonly hook script` | 3       |
-| `tests/unit/session-start.test.ts`     | `session-start hook script`     | 3       |
+| Файл                                   | Группа                          | Красных               |
+| -------------------------------------- | ------------------------------- | --------------------- |
+| `tests/unit/format-and-lint.test.ts`   | `format-and-lint hook script`   | 2                     |
+| `tests/unit/pre-compact.test.ts`       | `pre-compact hook script`       | 3                     |
+| `tests/unit/protect-files.test.ts`     | `protect-files hook process`    | 8                     |
+| `tests/unit/reviewer-readonly.test.ts` | `reviewer-readonly hook script` | 3                     |
+| `tests/unit/session-start.test.ts`     | `session-start hook script`     | 3                     |
+| `tests/unit/write-scope.test.ts`       | `write-scope hook script`       | 4 (только в worktree) |
 
-В отчёте агент пишет итоговую строку `npm test` и подтверждает, что красные тесты — ровно эти 19.
+В worktree агента к ним добавляются 4 теста `write-scope hook script` (статус `1`): на Windows Claude Code не создаёт ссылку `node_modules` в worktree, зависимости находятся в каталоге основной копии выше, а тест ищет `tsx` в `<worktree>/node_modules`. Проба 2026-12-11 это показала, автор принял отклонение (вариант A). Итого в worktree ожидается `23 failed`.
+
+В отчёте агент пишет итоговую строку `npm test` и подтверждает, что красные тесты — ровно эти 23: 19 из первых пяти строк таблицы и 4 `write-scope hook script`.
 
 Агенты не запускают `npm run test:db`, `npm run test:e2e`, `npm run check`, `npm run dev`: им нужны Docker и общая
 база `library_test`. Их запускает оркестратор на слитой ветке (D-08).
