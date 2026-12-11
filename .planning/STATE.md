@@ -4,16 +4,17 @@ milestone: v1.0
 current_phase: 6
 current_phase_name: Продуктовая аналитика и визуальная концепция
 status: executing
-stopped_at: Phase 10 context gathered
-last_updated: "2026-12-10T20:13:29.092Z"
-last_activity: 2026-12-09
-last_activity_desc: Phase 09 complete, transitioned to Phase 6
-state_head: de0ba907c16e9f7311136b41291dbdb361227337
+stopped_at: Phase 10 complete, ready to execute Phase 6
+last_updated: "2026-12-11T20:59:21.111Z"
+last_activity: 2026-12-11
+last_activity_desc: Phase 10 complete, transitioned to Phase 6
+state_head: 6799e46262f4ff7dc51432b34670ac215d9bdaea
 progress:
   total_phases: 10
   completed_phases: 8
-  total_plans: 47
-  completed_plans: 43
+  total_plans: 54
+  completed_plans: 50
+  percent: 89
 milestone_name: "ДЗ-2: агентно-ориентированный пайплайн"
 ---
 
@@ -24,21 +25,21 @@ milestone_name: "ДЗ-2: агентно-ориентированный пайп�
 See: .planning/PROJECT.md (updated 2026-10-22)
 
 **Core value:** Проверяющий по README и репозиторию видит, что каждый пункт текущего ДЗ выполнен и воспроизводим: настройка есть в git, есть доказательство работы (команда, скриншот, коммит).
-**Current focus:** Phase 09 — Production Ready: контур качества и деплой
+**Current focus:** Phase 10 — Мульти-агентная разработка: команда агентов в worktree
 
 ## Current Position
 
 Phase: 6 — Продуктовая аналитика и визуальная концепция
 Plan: Not started
 Status: Ready to execute
-Last activity: 2026-12-09 — Phase 09 complete, transitioned to Phase 6
+Last activity: 2026-12-11 — Phase 10 complete, transitioned to Phase 6
 
 Progress: [█████████░] 89% (фаза 7, 10/10)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 43
+- Total plans completed: 50
 - Average duration: -
 - Total execution time: -
 
@@ -50,6 +51,7 @@ Progress: [█████████░] 89% (фаза 7, 10/10)
 | 07 | 10 | - | - |
 | 8 | 14 | - | - |
 | 09 | 10 | - | - |
+| 10 | 7 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -103,6 +105,13 @@ Progress: [█████████░] 89% (фаза 7, 10/10)
 | Phase 09 P08 | 40 min | 3 tasks | 5 files |
 | Phase 09 P09 | 90 min | 3 tasks | 6 files |
 | Phase 09 P10 | 120 min | 3 tasks | 6 files |
+| Phase 10 P01 | 27 min | 3 tasks | 11 files |
+| Phase 10 P02 | 25 min | 3 tasks | 1 files |
+| Phase 10 P03 | 25 min | 3 tasks | 6 files |
+| Phase 10 P04 | 20 min | 3 tasks | 9 files |
+| Phase 10 P05 | 77 min | 3 tasks | 3 files |
+| Phase 10 P06 | 25 min | 3 tasks | 5 files |
+| Phase 10 P07 | 70 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -170,6 +179,13 @@ Recent decisions affecting current work:
 - [Phase 09]: [09-09] README модуль 6 (4438256), снимки CI и блокировки PR (6937718); ответ на AI-ревью опубликован после «да» автора (issuecomment-7558401724); секреты DEPLOY_* только в Environment production; SUMMARY и состояние 09-09 не пушатся в PR после проверки CLEAN
 
 - [Phase 09]: [09-10] Deploy #1 на 31d346b зелёный, health и заголовки на проде подтверждены; UptimeRobot на /api/health/ready (страница stats.uptimerobot.com/UKCi9uP3gR); разбор лога в docs/log-analysis.md, действия отложены с причиной; PR #27 слит автором (c6e0c20)
+- [Phase 10]: [10-01] Автор: «A+settings.json» — frontend пишет в tests/unit/, не в src/client/api.ts; tests/db/ пишет оркестратор в 10-04; worktree.baseRef head и symlink node_modules в settings.json; hook write-scope берёт корень у git по cwd
+- [Phase 10]: [10-02] Ночная задача library-nightly-health локальная, cron 0 23 * * *, создана Claude по просьбе автора (режим Auto); уведомление только строкой Итог и в History (msg.exe окна не дал); Run now 7/7 OK
+- [Phase 10]: [10-03] Автор (вариант A): 19 тестов запуска hook красные на Windows и ещё 4 write-scope в worktree (нет ссылки node_modules) — принятое отклонение; backend и frontend отработали параллельно, ревью 0/0 с первого раунда, ветки feat/hw7-renew-backend f9c5fdf и feat/hw7-renew-frontend 4d78fe5
+- [Phase 10]: [10-04] Обе ветки слиты --no-ff без конфликтов, исправлений после слияния 0; tests/db/renew.test.ts 8 тестов, демо через доменную renewLoan, спека 21 маршрут; финиш команды 15:36:29 (test:db 121, e2e 94); на Windows 19 известных красных unit (вариант A)
+- [Phase 10]: [10-05] Автор (вариант A): финиш базовой линии 17:04:02 на ffa7a64 без зелёного полного e2e — сеть Windows; ревью 3 раунда до 0/0/5, исправлений 1; команда 25 мин против 77 мин у одного агента; PR #31 слит до конца фазы, продление проверено на проде
+- [Phase 10]: [10-06] Замер: команда 24 мин 53 с и 13,8 млн токенов, один агент 76 мин 32 с и 11,2 млн; скрипт scripts/agent-usage.ts без пакетов с дедупликацией message.id; одно наблюдение, не статистика
+- [Phase 10]: [10-07] README «Модуль 7»; ночная задача подтверждена плановым запуском 2026-12-11 23:10 (7/7 OK), образец docs/hw7-nightly-sample.md и снимок истории; PR #32 открыт после «Да» автора
 
 ### Roadmap Evolution
 
@@ -200,7 +216,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T20:13:28.021Z
-Stopped at: Phase 10 context gathered
-Resume file: .planning/phases/10-multi-agentnaya-razrabotka-komanda-agentov-v-worktree/10-CONTEXT.md
-Next: фаза 9 (ДЗ-6) закрыта 2026-12-09, 09-VERIFICATION passed 8/8; PR `feat/hw6-phase-close` → `main` с записями закрытия; следующее ДЗ — новая фаза по заданию курса
+Last session: 2026-12-11T20:48:37.272Z
+Stopped at: Phase 10 complete, ready to execute Phase 6
+Resume file: None
+Next: фаза 10 (ДЗ-7) закрыта 2026-12-11, 10-VERIFICATION passed 9/9; PR #32 слит (ebc508a); записи закрытия — ветка `feat/hw7-phase-close`; следующее ДЗ — новая фаза по заданию курса
