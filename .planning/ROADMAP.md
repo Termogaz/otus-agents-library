@@ -34,6 +34,7 @@
 - [x] **Phase 7: Быстрое прототипирование и сборка MVP** - второй вариант фронта на Tailwind и shadcn/ui: прототип `/prototype/`, MVP `/v2/`, Docker и nginx, хостинг (completed 2026-11-16)
 - [x] **Phase 8: Бэкенд на PostgreSQL с AI-агентом** - схема в `architecture.md`, БД и MCP, auth и RLS, API через TDD, фронт на живом API, README «Модуль 5» (completed 2026-11-22)
 - [x] **Phase 9: Production Ready: контур качества и деплой** - AI-ревью PR, security-аудит, тесты error paths и границ, e2e агентом с браузером, CI с блокировкой мерджа, деплой с health check и мониторингом, README «Модуль 6» (completed 2026-12-09)
+- [x] **Phase 10: Мульти-агентная разработка: команда агентов в worktree** - роли backend, frontend, reviewer в worktree, продление выдачи командой, ревью до 0/0, ночная задача, замер против одного агента, README «Модуль 7» (completed 2026-12-11)
 
 ## Phase Details
 
@@ -312,7 +313,25 @@ Plans:
 **Goal:** ДЗ-7 (`docs/homework-7.md`), ветка `feat/hw7-multi-agent`: собрать мини dev-team из AI и выполнить две задачи проекта параллельно — оркестратор (главная сессия) и агенты-специалисты `backend` и `frontend` со своими правилами, контекстом и permissions; у каждого свой git worktree и ветка; задачи — продление выдачи по `04-SPEC.md` (домен и API по TDD; кнопка «Продлить» в `/v2/` и e2e), контракт API передаётся handoff-артефактом до кода; результат каждого агента проходит review агентом `reviewer` из модуля 6; фоновая cron-задача с ночной проверкой проекта и отчётом; замер времени и токенов «один агент vs команда»; README «Модуль 7» со схемой команды, артефактами handoff и результатами замера. Развилки (объём продления и пени, способ замера «один агент», локальный или облачный cron, новые пакеты) согласуются с автором до реализации
 **Requirements**: HW7-1..HW7-6 — пункты 1–6 `docs/homework-7.md`; HW7-README — README (схема команды, handoff, замер)
 **Depends on:** Phase 9
-**Plans:** 0 plans
+**Plans:** 7/7 plans complete
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 10 to break down)
+
+**Wave 1**
+- [x] 10-01-PLAN.md — роли команды: hook зоны записи `write-scope` с тестом, агенты `backend`, `frontend`, `reviewer` (Sonnet, maxTurns), ключ worktree, решение автора о зонах
+- [x] 10-02-PLAN.md — ночная проверка прода: локальная задача Claude desktop (cron `0 23 * * *`), отчёт в `.local/nightly/`, уведомление при FAIL, Run now
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 10-03-PLAN.md — контракт продления до кода, параллельный запуск backend и frontend в worktree, ревью каждой ветки до 0 Critical и 0 Warning (главная сессия)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 10-04-PLAN.md — слияние веток, `tests/db/renew.test.ts`, демо-продление, спека API, финиш команды: check и e2e по отдельности (главная сессия)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 10-05-PLAN.md — базовая линия: один агент general-purpose от того же START_SHA, тот же финиш: ревью до 0/0 и проверки, как у команды; ветка не сливается (главная сессия)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 10-06-PLAN.md — замер: скрипт `scripts/agent-usage.ts` по JSONL без пакетов, таблица «команда vs один агент» в `docs/hw7-measurement.md`
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 10-07-PLAN.md — README «Модуль 7»: схема команды, handoff, ревью, замер, ночная задача со снимком (нет планового запуска — вариант автора в checkpoint); push и PR по ответу автора
