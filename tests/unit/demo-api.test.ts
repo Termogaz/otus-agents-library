@@ -160,6 +160,7 @@ describe('demo api actions', () => {
       issuedAt: NOW.toISOString(),
       dueAt: new Date(NOW.getTime() + 14 * DAY_MS).toISOString(),
       returnedAt: null,
+      renewalCount: 0,
     });
     const loans = await api.listLoans();
     expect(loans.find((l) => l.id === 'loan-new')?.overdue).toBe(false);
@@ -203,6 +204,7 @@ describe('demo api actions', () => {
       issuedAt: loan.issuedAt,
       dueAt: loan.dueAt,
       returnedAt: NOW.toISOString(),
+      renewalCount: 0,
     });
     expect(await codeOf(api.returnLoan(loan.id))).toBe('LOAN_ALREADY_RETURNED');
     expect(await messageOf(api.returnLoan(loan.id))).toBe('Книга уже возвращена');
@@ -219,6 +221,40 @@ describe('demo api actions', () => {
     expect(await codeOf(api.checkout('missing', idle.id))).toBe('BOOK_NOT_FOUND');
     expect(await codeOf(api.checkout(free.id, 'missing'))).toBe('READER_NOT_FOUND');
     expect(await codeOf(api.returnLoan('missing'))).toBe('LOAN_NOT_FOUND');
+  });
+
+  it('renews an active demo loan through the domain rule and returns the new due date', async () => {
+    const api = makeApi();
+    const { active } = await findScenario(api);
+    const loan = active.find((l) => !l.overdue);
+    if (!loan) throw new Error('no active loan within its due date');
+
+    const renewed = await api.renewLoan(loan.id);
+
+    expect(renewed).toEqual({
+      id: loan.id,
+      bookId: loan.bookId,
+      readerId: loan.readerId,
+      issuedAt: loan.issuedAt,
+      dueAt: new Date(new Date(loan.dueAt).getTime() + 14 * DAY_MS).toISOString(),
+      returnedAt: null,
+      renewalCount: 1,
+    });
+    const after = (await api.listLoans()).find((l) => l.id === loan.id);
+    expect(after?.dueAt).toBe((renewed as { dueAt: string }).dueAt);
+  });
+
+  it('refuses demo renewal with the domain refusal code', async () => {
+    const api = makeApi();
+    const { active } = await findScenario(api);
+    const loan = active.find((l) => !l.overdue);
+    if (!loan) throw new Error('no active loan within its due date');
+
+    await api.renewLoan(loan.id);
+    await api.renewLoan(loan.id);
+
+    expect(await codeOf(api.renewLoan(loan.id))).toBe('RENEWAL_LIMIT_REACHED');
+    expect(await codeOf(api.renewLoan('missing'))).toBe('LOAN_NOT_FOUND');
   });
 
   it('adds a book and a reader with generated ids', async () => {

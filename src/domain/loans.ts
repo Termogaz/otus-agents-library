@@ -1,6 +1,10 @@
 import type { Book, Loan, LoanPolicy, LoanResult, Reader } from './types.js';
 
-export const DEFAULT_LOAN_POLICY: LoanPolicy = { loanLimit: 3, loanDays: 14 };
+export const DEFAULT_LOAN_POLICY: LoanPolicy = {
+  loanLimit: 3,
+  loanDays: 14,
+  maxRenewals: 2,
+};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -41,6 +45,7 @@ export function checkoutBook({
       issuedAt: now,
       dueAt: new Date(now.getTime() + policy.loanDays * DAY_MS),
       returnedAt: null,
+      renewalCount: 0,
     },
   };
 }
@@ -63,6 +68,36 @@ export function returnBook({ loan, now }: { loan: Loan; now: Date }): LoanResult
     return { ok: false, code: 'LOAN_ALREADY_RETURNED' };
   }
   return { ok: true, loan: { ...loan, returnedAt: now } };
+}
+
+// Продление: срок сдвигается от текущего dueAt, не от now. Порядок отказов: закрыта,
+// просрочена, лимит продлений
+export function renewLoan({
+  loan,
+  now,
+  policy = DEFAULT_LOAN_POLICY,
+}: {
+  loan: Loan;
+  now: Date;
+  policy?: LoanPolicy;
+}): LoanResult {
+  if (loan.returnedAt !== null) {
+    return { ok: false, code: 'LOAN_ALREADY_RETURNED' };
+  }
+  if (isOverdue(loan, now)) {
+    return { ok: false, code: 'LOAN_OVERDUE' };
+  }
+  if (loan.renewalCount >= policy.maxRenewals) {
+    return { ok: false, code: 'RENEWAL_LIMIT_REACHED' };
+  }
+  return {
+    ok: true,
+    loan: {
+      ...loan,
+      dueAt: new Date(loan.dueAt.getTime() + policy.loanDays * DAY_MS),
+      renewalCount: loan.renewalCount + 1,
+    },
+  };
 }
 
 // Просрочена — не возвращена и срок уже прошёл; в сам момент срока просрочки ещё нет

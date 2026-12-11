@@ -2,6 +2,8 @@
 name: reviewer
 description: Read-only ревьюер шага проекта. Читает код и diff, запускает проверки, пишет отчёт. Файлы не меняет.
 tools: Read, Grep, Glob, Bash
+model: sonnet
+maxTurns: 25
 hooks:
   PreToolUse:
     - matcher: Bash

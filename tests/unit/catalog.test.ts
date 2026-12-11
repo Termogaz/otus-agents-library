@@ -16,6 +16,7 @@ function loan(overrides: Partial<Loan> = {}): Loan {
     issuedAt: now,
     dueAt: new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000),
     returnedAt: null,
+    renewalCount: 0,
     ...overrides,
   };
 }

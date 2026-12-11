@@ -4,6 +4,7 @@ import {
   availableCopiesFromCount,
   checkoutBook,
   isOverdue,
+  renewLoan,
   returnBook,
 } from '../../src/domain/loans.js';
 import type { Book, Loan, Reader } from '../../src/domain/types.js';
@@ -29,6 +30,7 @@ function loan(overrides: Partial<Loan> = {}): Loan {
     issuedAt: new Date(now.getTime() - 3 * day),
     dueAt: new Date(now.getTime() + 11 * day),
     returnedAt: null,
+    renewalCount: 0,
     ...overrides,
   };
 }
@@ -46,6 +48,7 @@ describe('checkoutBook', () => {
         issuedAt: now,
         dueAt: new Date('2026-10-31T10:00:00Z'),
         returnedAt: null,
+        renewalCount: 0,
       },
     });
   });
@@ -120,7 +123,7 @@ describe('checkoutBook', () => {
   });
 
   it('applies custom loan policy', () => {
-    const policy = { loanLimit: 1, loanDays: 7 };
+    const policy = { loanLimit: 1, loanDays: 7, maxRenewals: 2 };
 
     const issued = checkoutBook({ loanId: 'l1', book, reader, loans: [], now, policy });
     const rejected = checkoutBook({
@@ -158,6 +161,86 @@ describe('returnBook', () => {
     returnBook({ loan: original, now });
 
     expect(original.returnedAt).toBeNull();
+  });
+});
+
+describe('renewLoan', () => {
+  const due = new Date('2026-10-20T10:00:00Z');
+  const plusDays = (d: Date, n: number) => new Date(d.getTime() + n * day);
+
+  it('extends due date by 14 days from the current due date and counts the renewal', () => {
+    const first = renewLoan({ loan: loan({ dueAt: due }), now });
+    expect(first).toEqual({
+      ok: true,
+      loan: { ...loan({ dueAt: due }), dueAt: plusDays(due, 14), renewalCount: 1 },
+    });
+
+    if (!first.ok) throw new Error('unreachable');
+    const second = renewLoan({ loan: first.loan, now });
+    expect(second).toMatchObject({
+      ok: true,
+      loan: { dueAt: plusDays(due, 28), renewalCount: 2 },
+    });
+  });
+
+  it('counts the extension from the due date, not from now', () => {
+    const result = renewLoan({
+      loan: loan({ dueAt: due }),
+      now: new Date(due.getTime() - 5 * day),
+    });
+
+    expect(result).toMatchObject({ ok: true, loan: { dueAt: plusDays(due, 14) } });
+  });
+
+  it('rejects the third renewal and leaves the loan unchanged', () => {
+    const original = loan({ dueAt: due, renewalCount: 2 });
+
+    const result = renewLoan({ loan: original, now });
+
+    expect(result).toEqual({ ok: false, code: 'RENEWAL_LIMIT_REACHED' });
+    expect(original).toEqual(loan({ dueAt: due, renewalCount: 2 }));
+  });
+
+  it('allows renewal exactly at the due time', () => {
+    expect(renewLoan({ loan: loan({ dueAt: due }), now: due }).ok).toBe(true);
+  });
+
+  it('rejects renewal one millisecond after the due time', () => {
+    const result = renewLoan({ loan: loan({ dueAt: due }), now: new Date(due.getTime() + 1) });
+
+    expect(result).toEqual({ ok: false, code: 'LOAN_OVERDUE' });
+  });
+
+  it('reports LOAN_ALREADY_RETURNED before LOAN_OVERDUE', () => {
+    const closed = loan({ dueAt: new Date(now.getTime() - day), returnedAt: now });
+
+    expect(renewLoan({ loan: closed, now })).toEqual({ ok: false, code: 'LOAN_ALREADY_RETURNED' });
+  });
+
+  it('reports LOAN_OVERDUE before RENEWAL_LIMIT_REACHED', () => {
+    const overdue = loan({ dueAt: new Date(now.getTime() - day), renewalCount: 2 });
+
+    expect(renewLoan({ loan: overdue, now })).toEqual({ ok: false, code: 'LOAN_OVERDUE' });
+  });
+
+  it('does not mutate the original loan', () => {
+    const original = loan({ dueAt: due });
+
+    renewLoan({ loan: original, now });
+
+    expect(original).toEqual(loan({ dueAt: due }));
+  });
+
+  it('applies custom policy', () => {
+    const policy = { loanLimit: 3, loanDays: 7, maxRenewals: 1 };
+    const first = renewLoan({ loan: loan({ dueAt: due }), now, policy });
+
+    expect(first).toMatchObject({ ok: true, loan: { dueAt: plusDays(due, 7), renewalCount: 1 } });
+    if (!first.ok) throw new Error('unreachable');
+    expect(renewLoan({ loan: first.loan, now, policy })).toEqual({
+      ok: false,
+      code: 'RENEWAL_LIMIT_REACHED',
+    });
   });
 });
 

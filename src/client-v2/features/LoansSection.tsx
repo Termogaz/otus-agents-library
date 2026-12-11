@@ -17,7 +17,13 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
-import { activeLoanCount, formatDate, loanStatus, orderLoans } from '../loan-view';
+import {
+  activeLoanCount,
+  formatDate,
+  loanStatus,
+  orderLoans,
+  readRenewalCount,
+} from '../loan-view';
 import { useBusy } from '../use-busy';
 
 // Вход строки новой выдачи (D-07): проявление и сдвиг на 4 px за 200 мс
@@ -32,7 +38,11 @@ type Props = {
   outcome: Outcome | null;
   onCheckout: (bookId: string, readerId: string) => Promise<boolean>;
   onReturn: (loanId: string) => Promise<boolean>;
+  onRenew: (loanId: string) => Promise<boolean>;
 };
+
+// Только для показа «продлена N из 2»; сколько продлений разрешено, решает сервер
+const MAX_RENEWALS = 2;
 
 export function LoansSection({
   books,
@@ -42,6 +52,7 @@ export function LoansSection({
   outcome,
   onCheckout,
   onReturn,
+  onRenew,
 }: Props) {
   // Выбор не сбрасывается после выдачи: удобно выдать ещё раз или увидеть отказ (FR-5)
   const [bookId, setBookId] = useState('');
@@ -133,7 +144,9 @@ export function LoansSection({
         {outcome?.place === 'checkout' && <StatusMessage outcome={outcome} />}
       </form>
 
-      {outcome?.place === 'return' && <StatusMessage outcome={outcome} takeFocus />}
+      {(outcome?.place === 'return' || outcome?.place === 'renew') && (
+        <StatusMessage outcome={outcome} takeFocus />
+      )}
 
       <ListState load={load} empty={loansEmptyText(books, readers, loans)}>
         {/* @container: ширина блока для колонок узкой таблицы, см. styles.css */}
@@ -178,13 +191,21 @@ export function LoansSection({
                     </TableCell>
                     <TableCell role="cell" className={cn('tabular-nums whitespace-nowrap', tint)}>
                       {formatDate(loan.dueAt)}
+                      {readRenewalCount(loan) >= 1 && (
+                        <span className="mt-1 block text-sm tabular-nums">
+                          {`продлена ${readRenewalCount(loan)} из ${MAX_RENEWALS}`}
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell role="cell" className={cn(statusClass(loan), tint)}>
                       {loanStatus(loan)}
                     </TableCell>
                     <TableCell role="cell" className={tint}>
                       {loan.returnedAt === null && (
-                        <ReturnButton onReturn={() => onReturn(loan.id)} />
+                        <RowActions
+                          onReturn={() => onReturn(loan.id)}
+                          onRenew={() => onRenew(loan.id)}
+                        />
                       )}
                     </TableCell>
                   </MotionRow>
@@ -229,19 +250,39 @@ function statusClass(loan: LoanView): string | undefined {
   return loan.overdue ? 'font-semibold text-danger' : undefined;
 }
 
-// У каждой строки своя блокировка: соседнее «Вернуть» остаётся доступным (FR-3)
-function ReturnButton({ onReturn }: { onReturn: () => Promise<boolean> }) {
+// У каждой строки своя блокировка на обе кнопки: до конца запроса и перечитывания списка
+// другие строки остаются доступными (FR-3). Продление данными клиента не блокируется:
+// правило считает сервер
+function RowActions({
+  onReturn,
+  onRenew,
+}: {
+  onReturn: () => Promise<boolean>;
+  onRenew: () => Promise<boolean>;
+}) {
   const { busy, guarded } = useBusy();
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      disabled={busy}
-      onClick={() => void guarded(onReturn)}
-      className="flex max-md:px-2"
-    >
-      Вернуть
-    </Button>
+    <div className="flex flex-wrap gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={() => void guarded(onReturn)}
+        className="flex max-md:px-2"
+      >
+        Вернуть
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={() => void guarded(onRenew)}
+        className="flex max-md:px-2"
+      >
+        Продлить
+      </Button>
+    </div>
   );
 }

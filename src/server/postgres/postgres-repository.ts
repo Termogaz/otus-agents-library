@@ -11,6 +11,7 @@ type LoanRow = {
   issued_at: Date;
   due_at: Date;
   returned_at: Date | null;
+  renewal_count: number;
 };
 
 function toBook(row: BookRow): Book {
@@ -35,10 +36,11 @@ function toLoan(row: LoanRow): Loan {
     issuedAt: row.issued_at,
     dueAt: row.due_at,
     returnedAt: row.returned_at,
+    renewalCount: row.renewal_count,
   };
 }
 
-const LOAN_COLUMNS = 'id, book_id, reader_id, issued_at, due_at, returned_at';
+const LOAN_COLUMNS = 'id, book_id, reader_id, issued_at, due_at, returned_at, renewal_count';
 
 // Блокировка строки до конца транзакции: параллельный запрос ждёт, а потом видит новое состояние
 function lock(options: ReadOptions | undefined): string {
@@ -136,12 +138,20 @@ export class PostgresRepository implements LibraryRepository {
 
   async saveLoan(loan: Loan): Promise<void> {
     await this.client.query(
-      `insert into loans (${LOAN_COLUMNS}) values ($1, $2, $3, $4, $5, $6)
+      `insert into loans (${LOAN_COLUMNS}) values ($1, $2, $3, $4, $5, $6, $7)
        on conflict (id) do update
        set book_id = excluded.book_id, reader_id = excluded.reader_id,
            issued_at = excluded.issued_at, due_at = excluded.due_at,
-           returned_at = excluded.returned_at`,
-      [loan.id, loan.bookId, loan.readerId, loan.issuedAt, loan.dueAt, loan.returnedAt],
+           returned_at = excluded.returned_at, renewal_count = excluded.renewal_count`,
+      [
+        loan.id,
+        loan.bookId,
+        loan.readerId,
+        loan.issuedAt,
+        loan.dueAt,
+        loan.returnedAt,
+        loan.renewalCount,
+      ],
     );
   }
 }

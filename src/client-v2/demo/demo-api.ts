@@ -7,18 +7,14 @@ import {
   availableCopies,
   checkoutBook,
   isOverdue,
+  renewLoan,
   returnBook,
   type Book,
   type Loan,
   type Reader,
 } from '../../domain/index';
-import {
-  ApiError,
-  type api,
-  type BookView,
-  type LoanView,
-  type ReaderView,
-} from '../../client/api';
+import type { V2Api } from '../api/live-client';
+import { ApiError, type BookView, type LoanView, type ReaderView } from '../../client/api';
 import { createDemoData } from './demo-data';
 
 export type DemoApiOptions = {
@@ -36,8 +32,8 @@ export type DemoApiOptions = {
   holdActions?: boolean;
 };
 
-// Запись выдачи в форме ответа сервера: ISO-строки и без поля `overdue`
-type LoanRecord = Omit<LoanView, 'overdue'>;
+// Запись выдачи в форме ответа сервера: ISO-строки, без поля `overdue`, со счётчиком продлений
+type LoanRecord = Omit<LoanView, 'overdue'> & { renewalCount: number };
 
 function toLoanRecord(loan: Loan): LoanRecord {
   return {
@@ -47,6 +43,7 @@ function toLoanRecord(loan: Loan): LoanRecord {
     issuedAt: loan.issuedAt.toISOString(),
     dueAt: loan.dueAt.toISOString(),
     returnedAt: loan.returnedAt === null ? null : loan.returnedAt.toISOString(),
+    renewalCount: loan.renewalCount,
   };
 }
 
@@ -63,7 +60,7 @@ function requireCopies(value: unknown): number {
   return value;
 }
 
-export function createDemoApi(options: DemoApiOptions = {}): typeof api {
+export function createDemoApi(options: DemoApiOptions = {}): V2Api {
   const {
     now = () => new Date(),
     newId = () => crypto.randomUUID(),
@@ -90,6 +87,8 @@ export function createDemoApi(options: DemoApiOptions = {}): typeof api {
     issuedAt: new Date(loan.issuedAt),
     dueAt: new Date(loan.dueAt),
     returnedAt: loan.returnedAt === null ? null : new Date(loan.returnedAt),
+    // Выдачи семени не продлевались
+    renewalCount: 0,
   }));
 
   let listsBroken = failLists;
@@ -162,6 +161,18 @@ export function createDemoApi(options: DemoApiOptions = {}): typeof api {
         if (!existing) throw new ApiError('LOAN_NOT_FOUND');
 
         const result = returnBook({ loan: existing, now: now() });
+        if (!result.ok) throw new ApiError(result.code);
+
+        loans = loans.map((l) => (l.id === loanId ? result.loan : l));
+        return toLoanRecord(result.loan);
+      }),
+    // Продление по доменному правилу: срок +14 дней от dueAt, не больше двух раз
+    renewLoan: (loanId) =>
+      action(() => {
+        const existing = loans.find((l) => l.id === loanId);
+        if (!existing) throw new ApiError('LOAN_NOT_FOUND');
+
+        const result = renewLoan({ loan: existing, now: now() });
         if (!result.ok) throw new ApiError(result.code);
 
         loans = loans.map((l) => (l.id === loanId ? result.loan : l));

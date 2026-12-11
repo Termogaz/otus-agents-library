@@ -1,4 +1,8 @@
-import { ApiError, errorMessage } from '../../client/api';
+import { ApiError, errorMessage, type api } from '../../client/api';
+
+// Клиент /v2/: старый клиент плюс продление. src/client/api.ts заморожен (решение автора, вариант A),
+// поэтому renewLoan живёт здесь.
+export type V2Api = typeof api & { renewLoan: (loanId: string) => Promise<unknown> };
 
 // Вход и сессия: клиент живого API (D-12). Cookie сессии httpOnly, браузер шлёт её сам.
 export type Me = {
@@ -25,6 +29,12 @@ async function call(method: 'GET' | 'POST', path: string, body?: unknown): Promi
     throw new ApiError(typeof code === 'string' ? code : 'INTERNAL_ERROR');
   }
   return res;
+}
+
+// Продление выдачи (R7): тела нет, ответ — выдача с новым сроком, читается сужением типов, как у returnLoan
+export async function renewLoan(loanId: string): Promise<unknown> {
+  const res = await call('POST', `/api/loans/${encodeURIComponent(loanId)}/renew`);
+  return (await res.json()) as unknown;
 }
 
 export async function login(loginName: string, password: string): Promise<Me> {
@@ -107,6 +117,8 @@ export function guardSession<T extends AsyncMethods>(client: T, onUnauthenticate
 // Тексты кодов, которых нет в карте старого клиента (src/client заморожен, D-12).
 // Совпадают с колонкой «Текст в UI» docs/api-spec.md; тест live-client.test.ts сверяет их со спекой.
 const LIVE_MESSAGES: Record<string, string> = {
+  LOAN_OVERDUE: 'Просроченную выдачу продлить нельзя. Сначала примите возврат',
+  RENEWAL_LIMIT_REACHED: 'Лимит продлений исчерпан: выдачу можно продлить не больше 2 раз',
   INVALID_JSON: 'Запрос отправлен в неверном формате',
   UNAUTHENTICATED: 'Войдите, чтобы продолжить',
   INVALID_CREDENTIALS: 'Неверный логин или пароль',

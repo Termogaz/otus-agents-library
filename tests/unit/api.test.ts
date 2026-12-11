@@ -130,6 +130,7 @@ describe('POST /api/loans', () => {
       issuedAt: '2026-10-17T10:00:00.000Z',
       dueAt: '2026-10-31T10:00:00.000Z',
       returnedAt: null,
+      renewalCount: 0,
     });
   });
 

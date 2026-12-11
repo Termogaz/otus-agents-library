@@ -214,14 +214,15 @@ erDiagram
 
 **loans**
 
-| Колонка     | Тип         | Ограничение                                             |
-| ----------- | ----------- | ------------------------------------------------------- |
-| id          | text        | primary key                                             |
-| book_id     | text        | not null, внешний ключ на books, `on delete restrict`   |
-| reader_id   | text        | not null, внешний ключ на readers, `on delete restrict` |
-| issued_at   | timestamptz | not null                                                |
-| due_at      | timestamptz | not null, `check (due_at > issued_at)`                  |
-| returned_at | timestamptz | null — книга ещё у читателя                             |
+| Колонка       | Тип         | Ограничение                                                                                                         |
+| ------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| id            | text        | primary key                                                                                                         |
+| book_id       | text        | not null, внешний ключ на books, `on delete restrict`                                                               |
+| reader_id     | text        | not null, внешний ключ на readers, `on delete restrict`                                                             |
+| issued_at     | timestamptz | not null                                                                                                            |
+| due_at        | timestamptz | not null, `check (due_at > issued_at)`                                                                              |
+| returned_at   | timestamptz | null — книга ещё у читателя                                                                                         |
+| renewal_count | integer     | not null, `default 0`, `check (renewal_count >= 0)`; миграция 005 — число продлений, не больше 2 (правило в домене) |
 
 **users**
 

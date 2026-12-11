@@ -8,6 +8,7 @@ import {
   liveErrorMessage,
   loginUrl,
   me,
+  renewLoan,
   type Me,
 } from '../api/live-client';
 import { SessionBar } from '../components/SessionBar';
@@ -37,7 +38,7 @@ async function start(container: HTMLElement): Promise<void> {
     // Сетевой сбой и прочие отказы: App сам покажет «Сервер недоступен» и «API: недоступен»
   }
 
-  const guarded = guardSession(api, toLogin);
+  const guarded = guardSession({ ...api, renewLoan }, toLogin);
   // Черновик книги от AI: только библиотекарю; истёкшая сессия ведёт на вход, как у остальных вызовов
   const guardedDraft = guardSession({ draftBook }, toLogin).draftBook;
   const bar =

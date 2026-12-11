@@ -62,6 +62,10 @@
       "Bash(npm publish:*)"
     ]
   },
+  "worktree": {
+    "baseRef": "head",
+    "symlinkDirectories": ["node_modules"]
+  },
   "hooks": {
     "SessionStart": [
       {
