@@ -497,19 +497,133 @@ Revert коммита мерджа через PR, тот же автодепло
 - Тестовые книга и читатель «E2E-агент 2026-12-08 23:33» остались на проде: удалить запись с историей выдач нельзя
   (`*_HAS_LOAN_HISTORY`).
 
+## Модуль 7: мульти-агентная разработка — команда агентов в worktree
+
+Задание — [`docs/homework-7.md`](docs/homework-7.md). Работа сделана в ветке `feat/hw7-multi-agent` как
+[фаза 10](.planning/phases/10-multi-agentnaya-razrabotka-komanda-agentov-v-worktree/): решения D-01…D-17 — в
+[`10-CONTEXT.md`](.planning/phases/10-multi-agentnaya-razrabotka-komanda-agentov-v-worktree/10-CONTEXT.md). Задача для
+команды — продление выдачи (домен и API — backend, кнопка «Продлить» в `/v2/` — frontend); сама фича уже в `main`
+через [PR #31](https://github.com/Termogaz/otus-agents-library/pull/31) и проверена на проде.
+
+| Пункт ДЗ                             | Артефакты                                                                                                                                                                              |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Роли команды                      | оркестратор (главная сессия) и агенты [`backend`](.claude/agents/backend.md), [`frontend`](.claude/agents/frontend.md), [`reviewer`](.claude/agents/reviewer.md) — подраздел «Команда» |
+| 2. Изолированные worktree            | `isolation: worktree` у специалистов, ключи `worktree` в [`.claude/settings.json`](.claude/settings.json), зона записи — hook [`write-scope.ts`](.claude/hooks/write-scope.ts)         |
+| 3. Две задачи параллельно            | backend 15:11:53–15:15:10 и frontend 15:11:53–15:14:53 по [журналу](docs/handoff/hw7-run-log.md); контракт и отчёты — подраздел «Handoff»                                              |
+| 4. QA и ревью из модуля 6            | агент только для чтения `reviewer` по каждой ветке, затем test:db и e2e на слитой ветке — подраздел «Ревью»                                                                            |
+| 5. Фоновый workflow                  | локальная cron-задача `library-nightly-health` — [`docs/hw7-nightly-task.md`](docs/hw7-nightly-task.md), подраздел «Ночная проверка»                                                   |
+| 6. Замер «один агент против команды» | [`docs/hw7-measurement.md`](docs/hw7-measurement.md), скрипт [`scripts/agent-usage.ts`](scripts/agent-usage.ts) — подраздел «Замер»                                                    |
+
+### Команда
+
+```mermaid
+flowchart LR
+  O["Оркестратор<br/>главная сессия"]
+  B["backend<br/>worktree, ветка feat/hw7-renew-backend"]
+  F["frontend<br/>worktree, ветка feat/hw7-renew-frontend"]
+  R["reviewer<br/>только чтение"]
+  M["feat/hw7-multi-agent<br/>слияние и проверки"]
+  S["Базовая линия: один агент<br/>worktree, ветка feat/hw7-renew-baseline"]
+  O -- "контракт hw7-renew-contract.md" --> B
+  O -- "контракт и ux-patterns.md" --> F
+  B -- "отчёт hw7-backend-report.md" --> O
+  F -- "отчёт hw7-frontend-report.md" --> O
+  O -- "diff ветки" --> R
+  R -- "ревью hw7-review-*.md" --> O
+  O -- "слияние --no-ff" --> M
+  O -. "тот же контракт, после финиша команды" .-> S
+  S -. "отчёт hw7-baseline-report.md" .-> O
+```
+
+- **Оркестратор** — главная сессия Claude Code: пишет контракт, запускает агентов, ведёт журнал, сливает ветки,
+  запускает test:db и e2e (их нельзя гонять параллельно — одна база `library_test`).
+- **backend** — [`.claude/agents/backend.md`](.claude/agents/backend.md): домен, API, оба хранилища, миграция 005, по TDD;
+  пишет только в `src/domain/`, `src/server/`, `db/migrations/`, `tests/unit/` и свой отчёт.
+- **frontend** — [`.claude/agents/frontend.md`](.claude/agents/frontend.md): кнопка «Продлить» в `/v2/`, демо, e2e;
+  пишет только в `src/client-v2/`, `tests/unit/`, `tests/e2e/` и свой отчёт.
+- **reviewer** — [`.claude/agents/reviewer.md`](.claude/agents/reviewer.md) из модуля 6: читает diff, пишет Critical,
+  Warning, Info; файлы не меняет (hook `reviewer-readonly`).
+- Зону записи каждой роли держит hook [`.claude/hooks/write-scope.ts`](.claude/hooks/write-scope.ts): запись вне зоны
+  отклоняется (проверено пробным запуском, строка «Проба» в журнале).
+
+### Порядок работы
+
+1. Контракт API и UI — [`docs/handoff/hw7-renew-contract.md`](docs/handoff/hw7-renew-contract.md).
+2. backend и frontend запускаются одним сообщением в фоне, каждый в своём worktree от START_SHA `d9c5b1d`.
+3. Ревью каждой ветки агентом `reviewer`; при Critical или Warning — исправления тем же агентом и ревью дельты.
+4. Слияние веток в `feat/hw7-multi-agent` (`--no-ff`), затем typecheck, lint, format:check, npm test, test:db, e2e.
+5. Базовая линия: тот же контракт делает один агент от того же START_SHA, после финиша команды.
+6. Замер времени и токенов по журналу и транскриптам.
+
+### Handoff
+
+- Контракт: [`docs/handoff/hw7-renew-contract.md`](docs/handoff/hw7-renew-contract.md); паттерны интерфейса —
+  [`docs/handoff/ux-patterns.md`](docs/handoff/ux-patterns.md).
+- Отчёты агентов: [`hw7-backend-report.md`](docs/handoff/hw7-backend-report.md),
+  [`hw7-frontend-report.md`](docs/handoff/hw7-frontend-report.md),
+  [`hw7-baseline-report.md`](docs/handoff/hw7-baseline-report.md).
+- Журнал запуска со временем, id агентов и SHA — [`docs/handoff/hw7-run-log.md`](docs/handoff/hw7-run-log.md).
+
+### Ревью
+
+| Ветка                     | Отчёт                                                           | Раунды | Итог последнего раунда        | Исправлений после проверок |
+| ------------------------- | --------------------------------------------------------------- | ------ | ----------------------------- | -------------------------- |
+| `feat/hw7-renew-backend`  | [`hw7-review-backend.md`](docs/handoff/hw7-review-backend.md)   | 1      | Critical 0, Warning 0, Info 3 | 0                          |
+| `feat/hw7-renew-frontend` | [`hw7-review-frontend.md`](docs/handoff/hw7-review-frontend.md) | 1      | Critical 0, Warning 0, Info 5 | 0                          |
+| `feat/hw7-renew-baseline` | [`hw7-review-baseline.md`](docs/handoff/hw7-review-baseline.md) | 3      | Critical 0, Warning 0, Info 5 | 1                          |
+
+У базовой линии: раунд 1 — 0/0/6, затем 13 красных e2e и исправление `ffa7a64`, раунд 2 — 0/1/4, раунд 3 — 0/0/5. На
+слитой ветке команды: test:db 121 passed, e2e 94 passed.
+
+### Замер
+
+Из [`docs/hw7-measurement.md`](docs/hw7-measurement.md):
+
+| Показатель                                    | Команда                        | Один агент                     |
+| --------------------------------------------- | ------------------------------ | ------------------------------ |
+| Время по часам, от запуска до финиша          | 15:11:36–15:36:29, 24 мин 53 с | 15:47:30–17:04:02, 76 мин 32 с |
+| Токены всего                                  | 13 799 742                     | 11 171 257                     |
+| из них cache read                             | 13 250 584                     | 10 212 924                     |
+| Агентов (без оркестратора)                    | 4                              | 2                              |
+| Раунды ревью                                  | 1 на ветку                     | 3                              |
+| Раунды исправлений после слияния или проверок | 0                              | 1                              |
+
+Это одно наблюдение, не статистика: по одному прогону каждого варианта на одной задаче. Как считались токены (дубли
+`message.id`, окна главной сессии) и что не посчитано — раздел «Метод» замера.
+
+### Ночная проверка
+
+Локальная задача Claude `library-nightly-health` по cron `0 23 * * *` проверяет прод только на чтение:
+`/api/health/ready`, `/api/health` и заголовки безопасности главной, и пишет отчёт в `.local/nightly/<дата>.md` со
+строкой `Итог: OK` или `Итог: FAIL (n проверок)`; при FAIL итог виден в отчёте и в History задачи. Настройка и промпт —
+[`docs/hw7-nightly-task.md`](docs/hw7-nightly-task.md). Запуск Run now 2026-12-11 14:47 — 7 из 7 OK.
+
+Ограничение (D-14): задача работает, только когда компьютер включён и приложение Claude открыто; пропущенный запуск
+виден в списке запусков.
+
+### Что не подтверждено
+
+- Замер — одно наблюдение на одной задаче; вывод о преимуществе команды или одного агента из него не следует.
+- Полный e2e базовой линии на `ffa7a64` на Windows не подтверждён из-за сети (принятое отклонение); зелёными были ревью
+  и целевой прогон 17 тестов.
+- На Windows 19 тестов запуска hook красные (запуск `node_modules/.bin/tsx`); в CI на ubuntu набор зелёный.
+
 ## Что не воспроизводится из git
 
 Эти части среды живут вне репозитория или в `.gitignore`. После клонирования их нужно поставить
 заново, команды запускать в своём терминале.
 
-| Что                              | Где лежит                                                | Как восстановить                                        |
-| -------------------------------- | -------------------------------------------------------- | ------------------------------------------------------- |
-| claude-mem: плагин, worker, база | `~/.claude/plugins/`, `~/.claude-mem/`                   | установка ниже; база личная, переносить не нужно        |
-| GSD Core: команды, агенты, hooks | `.claude/gsd-*`, `.claude/{agents,commands,hooks}/gsd-*` | `npx @opengsd/gsd-core@1.18.0 --claude --local`         |
-| Hooks GSD и statusline           | `.claude/settings.local.json`                            | hooks пишет установщик GSD; statusline — фрагмент ниже  |
-| Auto memory Claude Code          | `~/.claude/projects/<проект>/memory/`                    | личная, создаётся сама; общий журнал — `docs/memory.md` |
-| Чек-пойнты сжатия                | `.local/checkpoints/last.md`                             | создаёт hook `PreCompact` при первом сжатии             |
-| Служебный файл GSD               | `.planning/state.json`                                   | создаёт GSD, в git не берётся                           |
+| Что                              | Где лежит                                                                   | Как восстановить                                                                            |
+| -------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| claude-mem: плагин, worker, база | `~/.claude/plugins/`, `~/.claude-mem/`                                      | установка ниже; база личная, переносить не нужно                                            |
+| GSD Core: команды, агенты, hooks | `.claude/gsd-*`, `.claude/{agents,commands,hooks}/gsd-*`                    | `npx @opengsd/gsd-core@1.18.0 --claude --local`                                             |
+| Hooks GSD и statusline           | `.claude/settings.local.json`                                               | hooks пишет установщик GSD; statusline — фрагмент ниже                                      |
+| Auto memory Claude Code          | `~/.claude/projects/<проект>/memory/`                                       | личная, создаётся сама; общий журнал — `docs/memory.md`                                     |
+| Чек-пойнты сжатия                | `.local/checkpoints/last.md`                                                | создаёт hook `PreCompact` при первом сжатии                                                 |
+| Служебный файл GSD               | `.planning/state.json`                                                      | создаёт GSD, в git не берётся                                                               |
+| Ночная задача ДЗ-7               | `~/.claude/scheduled-tasks/library-nightly-health/`, правила «always allow» | заново по [`docs/hw7-nightly-task.md`](docs/hw7-nightly-task.md)                            |
+| Отчёты ночной задачи             | `.local/nightly/`                                                           | создаёт задача при каждом запуске                                                           |
+| Транскрипты агентов              | `~/.claude/projects/<проект>/…` (хранятся 30 дней)                          | не восстанавливаются; числа замера — в [`docs/hw7-measurement.md`](docs/hw7-measurement.md) |
 
 **Память claude-mem 15.0.1.** Плагин, worker и база наблюдений лежат в `~/.claude/plugins/` и
 `~/.claude-mem/`, база личная и в git не попадает.
