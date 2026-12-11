@@ -17,5 +17,5 @@
     "types": ["node"],
     "paths": { "@/*": ["./src/client-v2/*"] }
   },
-  "include": ["src", "tests", "*.ts", ".claude/hooks"]
+  "include": ["src", "tests", "scripts", "*.ts", ".claude/hooks"]
 }
