@@ -90,6 +90,8 @@ export function createDemoApi(options: DemoApiOptions = {}): typeof api {
     issuedAt: new Date(loan.issuedAt),
     dueAt: new Date(loan.dueAt),
     returnedAt: loan.returnedAt === null ? null : new Date(loan.returnedAt),
+    // Выдачи семени не продлевались. Поле Loan.renewalCount добавит backend по контракту ДЗ-7
+    renewalCount: 0,
   }));
 
   let listsBroken = failLists;
