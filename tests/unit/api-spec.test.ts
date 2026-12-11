@@ -11,7 +11,7 @@ function find(method: string, path: string) {
 describe('api spec', () => {
   it('parses every route of the spec table', () => {
     // В спеке 20 маршрутов: книги и читатели по 5, выдачи 3, вход 4, health два, AI один
-    expect(routes.length).toBeGreaterThanOrEqual(20);
+    expect(routes.length).toBeGreaterThanOrEqual(21);
     expect(find('GET', '/api/health')).toBeDefined();
     expect(find('GET', '/api/health/ready')).toBeDefined();
     expect(find('POST', '/api/ai/book-draft')).toBeDefined();

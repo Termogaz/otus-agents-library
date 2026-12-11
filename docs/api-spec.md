@@ -56,6 +56,7 @@
 | GET    | `/api/loans`            | reader, librarian       | 200   | 400 VALIDATION_ERROR                                                                                                                          |
 | POST   | `/api/loans`            | librarian               | 201   | 400 VALIDATION_ERROR, 404 BOOK_NOT_FOUND, 404 READER_NOT_FOUND, 409 NO_FREE_COPIES, 409 LOAN_LIMIT_REACHED                                    |
 | POST   | `/api/loans/:id/return` | librarian               | 200   | 404 LOAN_NOT_FOUND, 409 LOAN_ALREADY_RETURNED                                                                                                 |
+| POST   | `/api/loans/:id/renew`  | librarian               | 200   | 404 LOAN_NOT_FOUND, 409 LOAN_ALREADY_RETURNED, 409 LOAN_OVERDUE, 409 RENEWAL_LIMIT_REACHED                                                    |
 | POST   | `/api/ai/book-draft`    | librarian               | 200   | 400 VALIDATION_ERROR, 429 AI_LIMIT_REACHED, 502 AI_UPSTREAM_ERROR, 502 AI_BAD_RESPONSE, 422 AI_NOTHING_FOUND, 503 AI_DISABLED, 504 AI_TIMEOUT |
 
 Бизнес-сценарий — выдача книги (`POST /api/loans`): правило (есть свободный экземпляр, не
@@ -84,8 +85,9 @@
 
 **Читатель.** `{ id, name, contact }`.
 
-**Выдача.** `{ id, bookId, readerId, issuedAt, dueAt, returnedAt, overdue }`; `returnedAt` — `null`,
-пока книга у читателя; `overdue` — вычисляется на момент запроса.
+**Выдача.** `{ id, bookId, readerId, issuedAt, dueAt, returnedAt, renewalCount, overdue }`; `returnedAt` — `null`,
+пока книга у читателя; `renewalCount` — число продлений, 0–2 (выдачи до миграции 005 — 0); `overdue` —
+вычисляется на момент запроса.
 
 | Маршрут                      | Запрос                                                   | Ответ                                                                                                           |
 | ---------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -108,6 +110,7 @@
 | `GET /api/loans`             | query `bookId?`, `readerId?`                             | массив выдач                                                                                                    |
 | `POST /api/loans`            | `{ bookId, readerId }`                                   | выдача                                                                                                          |
 | `POST /api/loans/:id/return` | —                                                        | выдача с заполненным `returnedAt`                                                                               |
+| `POST /api/loans/:id/renew`  | —                                                        | выдача с `dueAt` на 14 дней позже прежнего срока и `renewalCount` на 1 больше                                   |
 | `POST /api/ai/book-draft`    | `{ text }`, 1–2000 символов                              | `{ title, author, isbn, copies }` — черновик, в БД не сохраняется; поле, которого нет в тексте, — пустая строка |
 
 Правила полей:
@@ -146,6 +149,8 @@
 | `NO_FREE_COPIES`             | 409  | свободных экземпляров книги нет                                     | Нет свободных экземпляров                                              |
 | `LOAN_LIMIT_REACHED`         | 409  | у читателя уже максимум книг на руках                               | Читатель уже взял максимум книг                                        |
 | `LOAN_ALREADY_RETURNED`      | 409  | выдача уже закрыта                                                  | Книга уже возвращена                                                   |
+| `LOAN_OVERDUE`               | 409  | продление выдачи, срок которой уже прошёл                           | Просроченную выдачу продлить нельзя. Сначала примите возврат           |
+| `RENEWAL_LIMIT_REACHED`      | 409  | продление выдачи, которую уже продлили 2 раза                       | Лимит продлений исчерпан: выдачу можно продлить не больше 2 раз        |
 | `BOOK_HAS_ACTIVE_LOANS`      | 409  | удаление книги, которая сейчас у читателей                          | Книгу нельзя удалить: она на руках у читателя                          |
 | `BOOK_HAS_LOAN_HISTORY`      | 409  | удаление книги с закрытыми выдачами                                 | Книгу нельзя удалить: по ней есть история выдач                        |
 | `READER_HAS_ACTIVE_LOANS`    | 409  | удаление читателя с книгами на руках                                | Читателя нельзя удалить: у него есть книги на руках                    |

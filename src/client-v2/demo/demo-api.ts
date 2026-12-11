@@ -7,6 +7,7 @@ import {
   availableCopies,
   checkoutBook,
   isOverdue,
+  renewLoan,
   returnBook,
   type Book,
   type Loan,
@@ -31,8 +32,8 @@ export type DemoApiOptions = {
   holdActions?: boolean;
 };
 
-// Запись выдачи в форме ответа сервера: ISO-строки и без поля `overdue`
-type LoanRecord = Omit<LoanView, 'overdue'>;
+// Запись выдачи в форме ответа сервера: ISO-строки, без поля `overdue`, со счётчиком продлений
+type LoanRecord = Omit<LoanView, 'overdue'> & { renewalCount: number };
 
 function toLoanRecord(loan: Loan): LoanRecord {
   return {
@@ -42,6 +43,7 @@ function toLoanRecord(loan: Loan): LoanRecord {
     issuedAt: loan.issuedAt.toISOString(),
     dueAt: loan.dueAt.toISOString(),
     returnedAt: loan.returnedAt === null ? null : loan.returnedAt.toISOString(),
+    renewalCount: loan.renewalCount,
   };
 }
 
@@ -85,7 +87,7 @@ export function createDemoApi(options: DemoApiOptions = {}): V2Api {
     issuedAt: new Date(loan.issuedAt),
     dueAt: new Date(loan.dueAt),
     returnedAt: loan.returnedAt === null ? null : new Date(loan.returnedAt),
-    // Выдачи семени не продлевались. Поле Loan.renewalCount добавит backend по контракту ДЗ-7
+    // Выдачи семени не продлевались
     renewalCount: 0,
   }));
 
@@ -164,7 +166,17 @@ export function createDemoApi(options: DemoApiOptions = {}): V2Api {
         loans = loans.map((l) => (l.id === loanId ? result.loan : l));
         return toLoanRecord(result.loan);
       }),
-    // Заглушка (D-08): доменную renewLoan подключает оркестратор после слияния (10-04)
-    renewLoan: () => Promise.reject(new ApiError('INTERNAL_ERROR')),
+    // Продление по доменному правилу: срок +14 дней от dueAt, не больше двух раз
+    renewLoan: (loanId) =>
+      action(() => {
+        const existing = loans.find((l) => l.id === loanId);
+        if (!existing) throw new ApiError('LOAN_NOT_FOUND');
+
+        const result = renewLoan({ loan: existing, now: now() });
+        if (!result.ok) throw new ApiError(result.code);
+
+        loans = loans.map((l) => (l.id === loanId ? result.loan : l));
+        return toLoanRecord(result.loan);
+      }),
   };
 }
