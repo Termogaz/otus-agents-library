@@ -6,6 +6,7 @@ import {
   loanStatus,
   orderLoans,
   readDueAt,
+  readRenewalCount,
 } from '../../src/client-v2/loan-view.js';
 
 // Выдача для тестов: поля, не важные в проверке, заполнены по умолчанию
@@ -107,5 +108,21 @@ describe('loan view helpers', () => {
     expect(readDueAt('2026-11-28')).toBeNull();
     expect(readDueAt({ id: 'l1' })).toBeNull();
     expect(readDueAt({ dueAt: 42 })).toBeNull();
+  });
+
+  it('reads renewal count as a non-negative integer', () => {
+    expect(readRenewalCount({ renewalCount: 0 })).toBe(0);
+    expect(readRenewalCount({ renewalCount: 1 })).toBe(1);
+    expect(readRenewalCount({ renewalCount: 2 })).toBe(2);
+  });
+
+  it('reads renewal count as 0 when the field is missing or invalid', () => {
+    expect(readRenewalCount({ id: 'l1' })).toBe(0);
+    expect(readRenewalCount(loan({ id: 'l1' }))).toBe(0);
+    expect(readRenewalCount(null)).toBe(0);
+    expect(readRenewalCount('1')).toBe(0);
+    expect(readRenewalCount({ renewalCount: -1 })).toBe(0);
+    expect(readRenewalCount({ renewalCount: 1.5 })).toBe(0);
+    expect(readRenewalCount({ renewalCount: '1' })).toBe(0);
   });
 });

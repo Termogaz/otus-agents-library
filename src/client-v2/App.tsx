@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
-import { errorMessage, type api as ApiClient } from '../client/api';
+import { errorMessage } from '../client/api';
 import type { BookView, LoanView, ReaderView } from '../client/api';
 import type { LoadState } from '@/components/ListState';
 import {
@@ -13,16 +13,14 @@ import { VariantFooter, type Variant } from '@/components/VariantFooter';
 import { BooksSection } from '@/features/BooksSection';
 import { LoansSection } from '@/features/LoansSection';
 import { ReadersSection } from '@/features/ReadersSection';
-import type { BookDraft } from './api/live-client';
+import type { BookDraft, V2Api } from './api/live-client';
 import { formatDate, readDueAt } from './loan-view';
 
 // Запись прошла, но списки не перечитались: это не отказ, страницу нужно обновить
 const SAVED_TEXT = 'Сохранено, но список не обновился. Обновите страницу';
 
-type Api = typeof ApiClient;
-
 type Props = {
-  api: Api;
+  api: V2Api;
   // `server` — настоящий API (страница /v2/), `demo` — адаптер в памяти (страница /prototype/)
   mode: 'server' | 'demo';
   // Текущий вариант: его ссылка в подвале помечается как текущая
@@ -132,6 +130,22 @@ export function App({ api, mode, variant, describeError = errorMessage, draftBoo
     );
   }
 
+  // Срок в итоге берётся из ответа; нет срока — часть «. Новый срок: …» опускается
+  function renewLoan(loanId: string) {
+    const loan = loans.find((l) => l.id === loanId);
+    const title = books.find((b) => b.id === loan?.bookId)?.title ?? '';
+    const name = readers.find((r) => r.id === loan?.readerId)?.name ?? '';
+    return run(
+      'renew',
+      () => api.renewLoan(loanId),
+      (result) => {
+        const dueAt = readDueAt(result);
+        const term = dueAt === null ? '' : `. Новый срок: ${formatDate(dueAt)}`;
+        return `Продлено: «${title}», ${name}${term}`;
+      },
+    );
+  }
+
   // Черновик не пишет в хранилище и списки не перечитывает: итог — подсказка проверить поля
   async function draft(text: string): Promise<BookDraft | null> {
     if (!draftBook) return null;
@@ -161,6 +175,7 @@ export function App({ api, mode, variant, describeError = errorMessage, draftBoo
             outcome={outcome}
             onCheckout={checkout}
             onReturn={returnLoan}
+            onRenew={renewLoan}
           />
 
           {/* Книги и читатели рядом 5:3 от 768 px, ниже — столбцом (DESIGN.md «Отступы и раскладка») */}

@@ -221,6 +221,15 @@ describe('demo api actions', () => {
     expect(await codeOf(api.returnLoan('missing'))).toBe('LOAN_NOT_FOUND');
   });
 
+  it('refuses to renew with INTERNAL_ERROR until the domain renewal is connected', async () => {
+    const api = makeApi();
+    const { active } = await findScenario(api);
+    const loan = active[0];
+    if (!loan) throw new Error('no active loan');
+
+    expect(await codeOf(api.renewLoan(loan.id))).toBe('INTERNAL_ERROR');
+  });
+
   it('adds a book and a reader with generated ids', async () => {
     const ids = ['book-new', 'reader-new'];
     const api = makeApi({ newId: () => ids.shift() ?? 'extra' });
