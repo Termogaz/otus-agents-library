@@ -19,6 +19,8 @@ export const ROLE_ZONES = {
     'tests/unit/',
     'docs/handoff/hw7-backend-report.md',
   ],
+  // Вариант A (решение автора): старый клиент src/client/api.ts не в зоне, тексты — в src/client-v2/.
+  frontend: ['src/client-v2/', 'tests/e2e/', 'tests/unit/', 'docs/handoff/hw7-frontend-report.md'],
 } as const satisfies Record<string, readonly string[]>;
 
 // API путей: path.posix или path.win32 (тесты проверяют Windows на любой ОС).

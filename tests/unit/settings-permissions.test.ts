@@ -10,6 +10,7 @@ const hookEntrySchema = z.object({
 // Схема сужает только нужные поля settings.json; остальное игнорируется.
 const settingsSchema = z.object({
   autoCompactWindow: z.unknown().optional(),
+  worktree: z.object({ baseRef: z.string(), symlinkDirectories: z.array(z.string()) }).optional(),
   permissions: z.object({
     defaultMode: z.string(),
     allow: z.array(z.string()),
@@ -112,5 +113,13 @@ describe('settings.json context', () => {
       .safeParse(settings.autoCompactWindow);
     expect(window.success).toBe(true);
     expect(window.data).toBe(200_000);
+  });
+});
+
+describe('settings.json worktree', () => {
+  it('creates agent worktrees from current HEAD with shared node_modules', () => {
+    // Решение автора (10-01, вариант settings.json): ветка агента от текущей ветки фазы, а не от origin/main;
+    // node_modules — ссылка на основной checkout, без npm ci в каждом worktree.
+    expect(settings.worktree).toEqual({ baseRef: 'head', symlinkDirectories: ['node_modules'] });
   });
 });

@@ -65,6 +65,40 @@ describe('write-scope zones', () => {
   it('denies a write tool call without a file path', () => {
     expect(tool('Write', {})).not.toBeNull();
   });
+
+  it.each([
+    '/repo/src/client-v2/App.tsx',
+    'src/client-v2/api/live-client.ts',
+    '/repo/tests/e2e/v2-renew.spec.ts',
+    '/repo/tests/unit/live-client.test.ts',
+    '/repo/docs/handoff/hw7-frontend-report.md',
+  ])(
+    'allows frontend to write inside src/client-v2, tests/e2e, tests/unit and its report: %s',
+    (filePath) => {
+      expect(tool('Write', { file_path: filePath }, 'frontend')).toBeNull();
+    },
+  );
+
+  // Вариант A (решение автора, задача 2 плана 10-01): старый клиент src/client/api.ts frontend не трогает.
+  it.each([
+    '/repo/src/server/app.ts',
+    '/repo/db/migrations/005-x.sql',
+    '/repo/src/client/api.ts',
+    '/repo/src/domain/loans.ts',
+    '/repo/docs/handoff/hw7-backend-report.md',
+    '/repo/tests/db/renew.test.ts',
+    '/repo/.claude/agents/frontend.md',
+  ])('denies frontend writes outside its zone: %s', (filePath) => {
+    expect(tool('Edit', { file_path: filePath }, 'frontend')).toContain('вне зоны');
+  });
+
+  it('denies frontend writes to env files', () => {
+    expect(tool('Write', { file_path: '/repo/.env' }, 'frontend')).toMatch(/\.env/);
+  });
+
+  it('keeps backend out of tests/db under variant A', () => {
+    expect(tool('Write', { file_path: '/repo/tests/db/renew.test.ts' })).toContain('вне зоны');
+  });
 });
 
 describe('write-scope env files', () => {

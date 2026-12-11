@@ -3,6 +3,23 @@
 Журнал сессий и шагов: что сделано, какие решения приняты, что дальше, на чём споткнулись.
 Новые записи — сверху. Формат записи: **Сделано / Решение / Дальше / Ловушки**.
 
+## 2026-12-11 — ДЗ-7: 10-01, агенты команды и hook зоны записи
+
+**Сделано.** Hook `.claude/hooks/write-scope.ts` (роль — аргументом): запись только в зону роли, `.env*` закрыт
+для Read, Grep, Glob и записи, поиск вне worktree запрещён, Bash — белый список. Агенты `backend` и `frontend`
+(Sonnet, `maxTurns: 40`, `isolation: worktree`), `reviewer` на Sonnet с `maxTurns: 25`. В `.claude/settings.json`
+ключи `worktree.baseRef: head` и `symlinkDirectories: ["node_modules"]`; `.claude/worktrees/` в `.gitignore` и ESLint.
+
+**Решение.** Автор (задача 2): «A+settings.json». Frontend получает `tests/unit/`, но не `src/client/api.ts`
+(тексты и `renewLoan` — в `src/client-v2/api/live-client.ts`); тесты Postgres `tests/db/` пишет оркестратор в
+10-04 после слияния; ключи worktree — в `settings.json` (в git, воспроизводимо).
+
+**Дальше.** 10-02 (контракт продления), затем 10-03 — запуск агентов.
+
+**Ловушки.** Новые файлы агентов видны только после `/agents` или новой сессии. Hook берёт корень у git по `cwd`
+вызова, а не у `CLAUDE_PROJECT_DIR`: у агента в worktree это корень основного checkout. На Windows spawn
+`node_modules/.bin/tsx` из теста даёт status null — тест скрипта запускает `tsx/dist/cli.mjs` через `node`.
+
 ## 2026-12-09 — ДЗ-6: 09-10, деплой из main и мониторинг
 
 **Сделано.** После мерджа PR #26 deploy #1 на `31d346b` зелёный (9 мин 38 с); на проде `/api/health/ready` и
