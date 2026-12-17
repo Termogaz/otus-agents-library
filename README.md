@@ -1,29 +1,161 @@
 # Библиотека
 
 Веб-приложение библиотеки: книги с несколькими экземплярами, читатели, выдача и возврат,
-лимит книг на читателя, срок выдачи и просрочка. Учебный проект курса OTUS «AI Agents»: код
-написан coding-агентом Claude Code в настроенной для него среде.
+лимит книг на читателя, срок выдачи, просрочка и продление. Проектная работа курса OTUS «AI Agents»:
+код, тесты, документы и деплой сделаны coding-агентом Claude Code в настроенной для него среде,
+решения и проверку принимал автор.
 
-Стек: TypeScript, Express 5 + zod, React + Vite, хранилище в JSON-файле, Vitest + supertest,
-Playwright. Подробный отчёт со скриншотами — [`docs/about.md`](docs/about.md).
+- Прод: <https://otus-ai.silentharbor.ru/v2/> (вход — `/login/`, прежний вариант — `/`, прототип — `/prototype/`)
+- Мониторинг: [страница UptimeRobot](https://stats.uptimerobot.com/UKCi9uP3gR)
+
+## Проектная работа: коротко
+
+**Проблема.** Библиотекарь ведёт выдачи вручную: не видно, сколько экземпляров книги свободно, у кого
+просрочка и кто уже взял предельное число книг. Подробно — [`docs/handoff/prd.md`](docs/handoff/prd.md).
+
+**Решение.** Экран выдачи и возврата, где сервер сам проверяет правила и называет причину отказа:
+
+- каталог книг с экземплярами и «Свободно: N из M», читатели, полный CRUD;
+- выдача с лимитом 3 книги на читателя и сроком 14 дней, возврат, просрочка, продление;
+- вход, роли библиотекаря и читателя, RLS в базе: читатель видит только свои выдачи;
+- AI-черновик книги: кнопка «Заполнить из текста» отправляет строку в DeepSeek и заполняет форму;
+- адаптивная вёрстка от 360 px, состояния «Загрузка…», пустого списка и ошибки рядом с действием.
+
+| AI-черновик книги на проде                              | Выдача: срок и статус                            | Узкий экран 375 px                                |
+| ------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------- |
+| ![AI-черновик](docs/screenshots/hw5-ai-live-draft.webp) | ![Выдача](docs/screenshots/hw5-loan-issued.webp) | ![375 px](docs/screenshots/hw4-public-v2-375.png) |
+
+### Стек и архитектура
+
+TypeScript strict везде. Клиент: React + Vite; вариант `/v2/` — Tailwind 4, shadcn/ui (radix-nova), Motion,
+lucide-react на токенах [`DESIGN.md`](DESIGN.md). Сервер: Express 5, вход проверяется zod. Бизнес-правила —
+чистые функции в `src/domain/` без I/O. База: PostgreSQL 17, миграции в [`db/migrations/`](db/migrations/).
+Тесты: Vitest + supertest, тесты на настоящей базе, Playwright e2e. Деплой: Docker Compose и Caddy на VPS,
+GitHub Actions.
+
+```mermaid
+flowchart LR
+    U[Браузер] -->|HTTPS| C[Caddy на VPS]
+    C --> W[web: nginx<br/>статика /, /v2/, /login/]
+    W -->|/api| A[api: Express 5 + zod]
+    A --> D[src/domain<br/>лимит, срок, доступность]
+    A -->|роль library_api, RLS| P[(PostgreSQL 17<br/>books, readers, loans,<br/>users, sessions, ai_usage)]
+    A -->|json_object, max_tokens 300| L[DeepSeek API]
+    M[UptimeRobot] -.->|/api/health/ready| C
+```
+
+Таблицы связаны внешними ключами: `loans` ссылается на `books` и `readers`, `sessions` и `ai_usage` —
+на `users`, читатель-пользователь — на `readers`. Схема и права — [`docs/api-spec.md`](docs/api-spec.md)
+(21 маршрут) и [`docs/rls-verification.md`](docs/rls-verification.md).
+
+**AI-фича и контроль стоимости.** `POST /api/ai/book-draft` просит у модели JSON (`response_format`
+json_object), ответ проверяет zod, лишние поля отбрасываются. Расход ограничен: квота `AI_DAILY_LIMIT`
+(по умолчанию 20 запросов на пользователя в сутки) в таблице `ai_usage` под RLS, `max_tokens` 300, таймаут
+15 с, текст до 2000 символов. Ключ живёт только на сервере. Отказы — 429 `AI_LIMIT_REACHED`,
+422 `AI_NOTHING_FOUND`, 502, 503 `AI_DISABLED`, 504. Код — [`src/server/ai/`](src/server/ai/).
+
+### Как изменение попадает в main и на прод
+
+```mermaid
+flowchart LR
+    B[Ветка feat/*<br/>агент пишет и тестирует] --> R[Ревью<br/>subagent reviewer]
+    R --> PR[Pull Request]
+    PR --> CI{GitHub Actions<br/>checks, db, e2e}
+    CI -->|зелёный| MG[Merge делает автор]
+    MG --> DP[deploy.yml<br/>SSH на VPS, compose up]
+    DP --> HC[Проверка /api/health/ready]
+```
+
+Агент не пушит в `main`: это запрет в [`AGENTS.md`](AGENTS.md), deny `git push origin main` в
+[`.claude/settings.json`](.claude/settings.json) и защита ветки с обязательными проверками, которая
+действует и на администратора ([`docs/branch-protection.md`](docs/branch-protection.md)). Push и PR агент
+делает только после «да» автора, merge — сам автор.
+
+### Требования проекта → где смотреть
+
+| Требование                                   | Где в репозитории                                                                                                                                                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Фронтенд: 3+ экрана, адаптив, состояния      | `/v2/`, `/login/`, `/`, `/prototype/`; [`src/client-v2/`](src/client-v2/), e2e [`tests/e2e/`](tests/e2e/); раздел «Модуль 4»                                                                                                               |
+| БД: 3+ связанные таблицы, CRUD, auth, RLS    | [`db/migrations/`](db/migrations/), [`docs/api-spec.md`](docs/api-spec.md), [`tests/db/`](tests/db/) (в том числе отказы доступа); раздел «Модуль 5»                                                                                       |
+| AI: structured output, контроль расхода      | [`src/server/ai/`](src/server/ai/), [`src/client-v2/api/live-client.ts`](src/client-v2/api/live-client.ts); снимки `docs/screenshots/hw5-ai-live-*`                                                                                        |
+| Деплой онлайн, CI/CD с автодеплоем           | [`.github/workflows/ci.yml`](.github/workflows/ci.yml), [`deploy.yml`](.github/workflows/deploy.yml), [`docker-compose.yml`](docker-compose.yml); раздел «Модуль 6»                                                                        |
+| CLAUDE.md, rules, memory, hooks              | [`CLAUDE.md`](CLAUDE.md), [`AGENTS.md`](AGENTS.md), [`.claude/rules/`](.claude/rules/), [`docs/memory.md`](docs/memory.md), [`.claude/hooks/`](.claude/hooks/); раздел «Модуль 2»                                                          |
+| Handoff: PRD, истории, критерии, design      | [`docs/handoff/prd.md`](docs/handoff/prd.md), [`user-stories.md`](docs/handoff/user-stories.md), [`DESIGN.md`](DESIGN.md), [`docs/research/`](docs/research/); раздел «Модуль 3»                                                           |
+| Цикл GSD                                     | [`.planning/ROADMAP.md`](.planning/ROADMAP.md), [`STATE.md`](.planning/STATE.md), `.planning/phases/*/` (CONTEXT, SPEC, VERIFICATION)                                                                                                      |
+| TDD, пути ошибок, отказы доступа             | skill [`write-tests`](.claude/skills/write-tests/), [`docs/test-matrix.md`](docs/test-matrix.md), [`tests/db/access-matrix.test.ts`](tests/db/access-matrix.test.ts)                                                                       |
+| Независимое AI-ревью и проверка безопасности | subagent [`reviewer`](.claude/agents/reviewer.md), skill [`review-step`](.claude/skills/review-step/), [`docs/security-audit.md`](docs/security-audit.md) (OWASP Top 10), ревью в PR #26                                                   |
+| Мульти-агентная и фоновая задача             | субагенты [`backend`](.claude/agents/backend.md) и [`frontend`](.claude/agents/frontend.md) в worktree, [`docs/handoff/hw7-run-log.md`](docs/handoff/hw7-run-log.md); ночная задача [`docs/hw7-nightly-task.md`](docs/hw7-nightly-task.md) |
+| Контроль: права, лимиты, секреты             | [`.claude/settings.json`](.claude/settings.json), hooks `protect-files` и `write-scope`, квота AI, [`docs/security-checklist.md`](docs/security-checklist.md)                                                                              |
+| Метрики: время, токены                       | [`docs/hw7-measurement.md`](docs/hw7-measurement.md), [`docs/context-usage.md`](docs/context-usage.md)                                                                                                                                     |
+
+### Агенты на каждом этапе
+
+| Этап                      | Кто работал                                                                  | Артефакт                                                                        |
+| ------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Исследование и требования | агент с веб-поиском, `/gsd-explore`, `/gsd-spec-phase`, `/gsd-discuss-phase` | `docs/research/`, `docs/handoff/`, `04-SPEC.md`, `*-CONTEXT.md`                 |
+| Дизайн                    | агент по `DESIGN.md`, Playwright MCP для снимков                             | `DESIGN.md`, `docs/mockups/`, прототип `/prototype/`                            |
+| План                      | `gsd-phase-researcher`, `gsd-planner`, `gsd-plan-checker`                    | планы фаз в `.planning/phases/`                                                 |
+| Код                       | `gsd-executor`; в ДЗ-7 — `backend` и `frontend` параллельно в worktree       | ветки `feat/*`, коммиты по Conventional Commits                                 |
+| Тесты                     | skill `write-tests` (сначала красный тест), Postgres MCP для проб RLS        | `tests/unit/`, `tests/db/`, `tests/e2e/`, `docs/rls-verification.md`            |
+| Ревью и безопасность      | `reviewer` (только чтение), `gsd-code-reviewer`, `gsd-security-auditor`      | `01-REVIEW.md`, `docs/handoff/hw7-review-*.md`, `docs/security-audit.md`        |
+| Проверка                  | `gsd-verifier`, агентный e2e на проде во встроенном браузере                 | `*-VERIFICATION.md`, [`docs/agent-e2e-protocol.md`](docs/agent-e2e-protocol.md) |
+| Эксплуатация              | ночная задача по cron, разбор логов агентом                                  | `docs/hw7-nightly-sample.md`, [`docs/log-analysis.md`](docs/log-analysis.md)    |
+
+### Проблема → решение
+
+1. **Гонка за последний экземпляр.** Две одновременные выдачи могли пройти обе и нарушить лимит. Решение:
+   выдача блокирует книгу и читателя (`for update`), тест запускает две транзакции и ждёт обе через
+   `pg_stat_activity`, без пауз ([`tests/db/`](tests/db/)).
+2. **Агент мог прочитать секреты в обход правил.** Ревью фазы 1 нашло обходы hook `protect-files` через
+   подстановки, `sh -c` и обёртки команд. Решение: каждый найденный обход стал тестом, неясные конструкции
+   с секретом в тексте запрещаются целиком; hook — эвристика, это записано в
+   [`docs/security-checklist.md`](docs/security-checklist.md).
+3. **Прокси Vite ломал проверку Origin.** Короткая запись proxy включает `changeOrigin: true`, и сервер
+   отклонял запросы со своего же сайта. Нашли e2e, в `vite.config.ts` задано `changeOrigin: false`.
+
+### Метрики
+
+| Что                                            | Значение                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------- |
+| Одна фича (продление) командой и одним агентом | команда 24 мин 53 с и 13,8 млн токенов; один агент 76 мин 32 с и 11,2 млн |
+| Раунды ревью до чистого результата             | команда — 1, один агент — 3                                               |
+| Тесты                                          | около 800 unit и API, 121 на базе, 94 e2e                                 |
+| Покрытие строк                                 | unit 69 %, тесты базы 72 % ([`docs/test-matrix.md`](docs/test-matrix.md)) |
+| История                                        | 33 слитых PR, каждое изменение через PR и CI                              |
+| AI-ревью PR #26                                | 0 Critical, 2 Warning, 10 Info                                            |
+
+Замер команды — одно наблюдение, не статистика: [`docs/hw7-measurement.md`](docs/hw7-measurement.md).
+
+### Резюме автора
+
+- **Чему научился.** Агенту нужен не длинный промпт, а среда: правила в `AGENTS.md`, hooks там, где ошибка
+  дорогая, план GSD с проверкой каждого шага командой. Решения и merge остаются за человеком.
+- **Что стало быстрее.** Типовую фичу на бэкенде и фронтенде команда агентов в worktree сделала за 25 минут
+  против 77 у одного агента. Ревью, тесты на пути отказа и снимки экрана агент делает сам.
+- **Как выросло качество.** Качество держат механизмы, а не внимание: TDD, тесты отказов доступа, RLS,
+  обязательный CI, ревью отдельным агентом, ночная проверка прода.
+- **Что не сделано.** Формальных evals для AI-черновика нет: его проверяют тесты с подменённой моделью и
+  живая проверка на проде. Сессии `/goal` не использовались, длинную работу вели план GSD и `STATE.md`.
 
 ## Запуск
 
-Нужен Node.js 22 или новее.
+Нужны Node.js 24 и Docker: Postgres 17 работает в контейнере. Пароли лежат в локальном файле окружения,
+он в git не входит; имена переменных — в разделе «Модуль 5 → Запуск локально».
 
 ```bash
 npm ci
-npm run dev        # API на :3000, UI на http://localhost:5173
+npm run db:up            # Postgres на 127.0.0.1:5432
+npm run db:migrate       # миграции в dev-базу
+npm run db:create-user -- --login LOGIN --role librarian   # пароль читается со stdin
+npm run dev              # API на :3000, UI на http://localhost:5173/v2/ (вход: /login/)
 ```
 
-Данные хранятся в `data/library.json`. Другой файл можно указать через переменную
-`LIBRARY_DATA_FILE`.
-
-| Задача           | Команда                                                    |
-| ---------------- | ---------------------------------------------------------- |
-| Unit и API тесты | `npm test`                                                 |
-| E2E              | `npm run test:e2e` (сам поднимает `npm run dev`)           |
-| Полная проверка  | `npm run check` (типы, линтер, форматирование, unit-тесты) |
+| Задача           | Команда                                                                |
+| ---------------- | ---------------------------------------------------------------------- |
+| Unit и API тесты | `npm test`                                                             |
+| Тесты базы       | `npm run test:db` (нужен `npm run db:up`)                              |
+| E2E              | `npm run test:e2e` (сам поднимает `npm run dev`)                       |
+| Полная проверка  | `npm run check` (типы, линтер, форматирование, unit-тесты, тесты базы) |
 
 ## Как агент работает в проекте
 
@@ -76,7 +208,7 @@ npm run dev        # API на :3000, UI на http://localhost:5173
 npm test                                                     # все unit и API тесты
 npx vitest run tests/unit/loans.test.ts -t "<имя теста>"     # один тест
 npm run test:e2e                                             # e2e, сам поднимает npm run dev
-npm run check                                                # типы, линтер, форматирование, unit
+npm run check                                                # типы, линтер, форматирование, unit, test:db
 ```
 
 Если npm ходит через локальный HTTP-прокси, e2e падает по таймауту `webServer`. Тогда запускать
