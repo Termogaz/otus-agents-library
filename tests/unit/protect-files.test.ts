@@ -525,13 +525,14 @@ describe('executor commands of gap-closure plans', () => {
 });
 
 describe('protect-files hook process', () => {
-  const tsx = fileURLToPath(new URL('../../node_modules/.bin/tsx', import.meta.url));
+  // Входной файл tsx запускается через node: shell-обёртку из .bin Windows не исполняет
+  const tsx = fileURLToPath(new URL('../../node_modules/tsx/dist/cli.mjs', import.meta.url));
   const script = fileURLToPath(new URL('../../.claude/hooks/protect-files.ts', import.meta.url));
 
   // Запускает настоящий hook так же, как Claude Code: JSON на stdin, ответ — код выхода.
   function runHook(command: string) {
     const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: root });
-    return spawnSync(tsx, [script], { input, encoding: 'utf8' });
+    return spawnSync(process.execPath, [tsx, script], { input, encoding: 'utf8' });
   }
 
   it('hook process denies reading secret file with exit code 2', { timeout: 20000 }, () => {

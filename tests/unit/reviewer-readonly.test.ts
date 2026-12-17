@@ -97,11 +97,16 @@ describe('git read operands', () => {
 
 describe('reviewer-readonly hook script', () => {
   const root = path.resolve(import.meta.dirname, '../..');
-  const tsx = path.join(root, 'node_modules', '.bin', 'tsx');
+  // Входной файл tsx запускается через node: shell-обёртку из .bin Windows не исполняет
+  const tsx = path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
   const script = path.join(root, '.claude', 'hooks', 'reviewer-readonly.ts');
 
   function runHook(stdin: string) {
-    return spawnSync(tsx, [script], { input: stdin, timeout: 15000, encoding: 'utf8' });
+    return spawnSync(process.execPath, [tsx, script], {
+      input: stdin,
+      timeout: 15000,
+      encoding: 'utf8',
+    });
   }
 
   function bashCall(command: string): string {
