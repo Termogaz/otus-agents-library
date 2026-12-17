@@ -25,6 +25,8 @@
 | ------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------- |
 | ![AI-черновик](docs/screenshots/hw5-ai-live-draft.webp) | ![Выдача](docs/screenshots/hw5-loan-issued.webp) | ![375 px](docs/screenshots/hw4-public-v2-375.png) |
 
+Презентация защиты, 5 слайдов с заметками докладчика: [`docs/presentation/library-project.pptx`](docs/presentation/library-project.pptx).
+
 ### Стек и архитектура
 
 TypeScript strict везде. Клиент: React + Vite; вариант `/v2/` — Tailwind 4, shadcn/ui (radix-nova), Motion,
